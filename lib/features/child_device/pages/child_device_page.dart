@@ -145,7 +145,7 @@ class _ChildDeviceViewState extends State<_ChildDeviceView>
                 const SizedBox(height: 32),
                 const _SectionTitle('Написать родителям'),
                 const SizedBox(height: 10),
-                _QuickMessages(state: s),
+                QuickMessages(state: s),
                 const SizedBox(height: 28),
                 const _SectionTitle('Мои места'),
                 const SizedBox(height: 10),
@@ -412,8 +412,9 @@ const List<_Msg> _messages = [
   ),
 ];
 
-class _QuickMessages extends StatelessWidget {
-  const _QuickMessages({required this.state});
+/// Плитки быстрых сообщений родителям (публичный — для тестов вёрстки).
+class QuickMessages extends StatelessWidget {
+  const QuickMessages({super.key, required this.state});
 
   final ChildDeviceState state;
 
@@ -425,20 +426,28 @@ class _QuickMessages extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            tile(_messages[0]),
-            const SizedBox(width: 12),
-            tile(_messages[1]),
-          ],
+        // IntrinsicHeight + stretch: плитки в ряду одной высоты, даже если
+        // у одной появилась строка «Отправлено в …» или крупный шрифт.
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              tile(_messages[0]),
+              const SizedBox(width: 12),
+              tile(_messages[1]),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            tile(_messages[2]),
-            const SizedBox(width: 12),
-            tile(_messages[3]),
-          ],
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              tile(_messages[2]),
+              const SizedBox(width: 12),
+              tile(_messages[3]),
+            ],
+          ),
         ),
         if (state.checkinError != null) ...[
           const SizedBox(height: 8),
@@ -482,7 +491,7 @@ class _MessageTile extends StatelessWidget {
                 },
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
-            height: 104,
+            constraints: const BoxConstraints(minHeight: 104),
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
@@ -519,10 +528,11 @@ class _MessageTile extends StatelessWidget {
                           size: 22,
                         ),
                 ),
+                const SizedBox(height: 12),
                 const Spacer(),
                 Text(
                   msg.label,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
