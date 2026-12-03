@@ -66,9 +66,14 @@ class _AssistantPageState extends State<AssistantPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('AI-помощник', style: theme.textTheme.titleLarge),
                           Text(
-                            state.isTyping ? 'анализирует данные кулона…' : 'видит данные кулона в реальном времени',
+                            'AI-помощник',
+                            style: theme.textTheme.titleLarge,
+                          ),
+                          Text(
+                            state.isTyping
+                                ? 'анализирует данные кулона…'
+                                : 'видит данные кулона в реальном времени',
                             style: theme.textTheme.bodySmall,
                           ),
                         ],
@@ -83,7 +88,9 @@ class _AssistantPageState extends State<AssistantPage> {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                   itemCount: state.messages.length + (state.isTyping ? 1 : 0),
                   itemBuilder: (context, i) {
-                    if (i == state.messages.length) return const _TypingBubble();
+                    if (i == state.messages.length) {
+                      return const _TypingBubble();
+                    }
                     final m = state.messages[i];
                     return _Bubble(text: m.text, fromUser: m.fromUser);
                   },
@@ -103,7 +110,9 @@ class _AssistantPageState extends State<AssistantPage> {
                       onPressed: state.isTyping ? null : () => _send(q),
                       backgroundColor: AppColors.surface,
                       side: const BorderSide(color: AppColors.divider),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(999),
+                      ),
                       labelStyle: const TextStyle(
                         color: AppColors.primaryDark,
                         fontWeight: FontWeight.w500,
@@ -129,18 +138,28 @@ class _AssistantPageState extends State<AssistantPage> {
                           hintText: 'Спросите о ребёнке…',
                           filled: true,
                           fillColor: AppColors.surface,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(24),
-                            borderSide: const BorderSide(color: AppColors.divider),
+                            borderSide: const BorderSide(
+                              color: AppColors.divider,
+                            ),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(24),
-                            borderSide: const BorderSide(color: AppColors.divider),
+                            borderSide: const BorderSide(
+                              color: AppColors.divider,
+                            ),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(24),
-                            borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+                            borderSide: const BorderSide(
+                              color: AppColors.primary,
+                              width: 1.5,
+                            ),
                           ),
                         ),
                       ),
@@ -149,7 +168,9 @@ class _AssistantPageState extends State<AssistantPage> {
                     IconButton.filled(
                       tooltip: 'Отправить',
                       onPressed: state.isTyping ? null : _send,
-                      style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                      ),
                       icon: const Icon(Icons.arrow_upward_rounded),
                     ),
                   ],
@@ -174,7 +195,9 @@ class _Bubble extends StatelessWidget {
     return Align(
       alignment: fromUser ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.8),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * 0.8,
+        ),
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: 4),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -188,7 +211,13 @@ class _Bubble extends StatelessWidget {
             ),
             boxShadow: fromUser
                 ? null
-                : const [BoxShadow(color: Color(0x0F0F3442), blurRadius: 10, offset: Offset(0, 2))],
+                : const [
+                    BoxShadow(
+                      color: Color(0x0F0F3442),
+                      blurRadius: 10,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
           ),
           child: SelectableText(
             text,
@@ -221,7 +250,10 @@ class _TypingBubble extends StatelessWidget {
         child: const SizedBox(
           width: 18,
           height: 18,
-          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.violet),
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: AppColors.violet,
+          ),
         ),
       ),
     );

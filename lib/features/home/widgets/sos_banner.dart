@@ -14,7 +14,9 @@ class SosBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sos = snapshot.alerts.where((a) => a.type == AlertType.sos).firstOrNull;
+    final sos = snapshot.alerts
+        .where((a) => a.type == AlertType.sos)
+        .firstOrNull;
     return Semantics(
       liveRegion: true,
       child: Container(
@@ -23,7 +25,11 @@ class SosBanner extends StatelessWidget {
           color: AppColors.danger,
           borderRadius: BorderRadius.circular(20),
           boxShadow: const [
-            BoxShadow(color: Color(0x40DC2626), blurRadius: 18, offset: Offset(0, 6)),
+            BoxShadow(
+              color: Color(0x40DC2626),
+              blurRadius: 18,
+              offset: Offset(0, 6),
+            ),
           ],
         ),
         child: Column(
@@ -36,16 +42,23 @@ class SosBanner extends StatelessWidget {
                 Expanded(
                   child: Text(
                     '${snapshot.child.name} нажала SOS',
-                    style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 if (sos != null)
-                  Text(formatTime(sos.time), style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                  Text(
+                    formatTime(sos.time),
+                    style: const TextStyle(color: Colors.white70, fontSize: 13),
+                  ),
               ],
             ),
             const SizedBox(height: 6),
             Text(
-              '${snapshot.placeLabel} · обновлено ${formatAgo(snapshot.updatedAt)}',
+              '${snapshot.placeLabel} · обновлено ${formatAgo(snapshot.device.lastSync)}',
               style: const TextStyle(color: Colors.white, fontSize: 14),
             ),
             const SizedBox(height: 14),
@@ -58,7 +71,9 @@ class SosBanner extends StatelessWidget {
                       foregroundColor: AppColors.danger,
                     ),
                     onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Звонок на кулон… (демо)')),
+                      const SnackBar(
+                        content: Text('Звонки на устройство появятся позже'),
+                      ),
                     ),
                     icon: const Icon(Icons.call_rounded),
                     label: const Text('Позвонить'),
@@ -71,7 +86,9 @@ class SosBanner extends StatelessWidget {
                       foregroundColor: Colors.white,
                       side: const BorderSide(color: Colors.white70),
                       minimumSize: const Size(0, 48),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
                     onPressed: onOpenMap,
                     icon: const Icon(Icons.map_rounded),

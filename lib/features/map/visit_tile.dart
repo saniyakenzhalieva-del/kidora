@@ -56,20 +56,30 @@ class VisitTile extends StatelessWidget {
             child: Column(
               children: [
                 Expanded(
-                  child: Container(width: 2, color: isFirst ? Colors.transparent : AppColors.divider),
+                  child: Container(
+                    width: 2,
+                    color: isFirst ? Colors.transparent : AppColors.divider,
+                  ),
                 ),
                 Container(
                   width: 30,
                   height: 30,
                   decoration: BoxDecoration(
-                    color: visit.isMoving ? AppColors.background : color.withValues(alpha: 0.12),
+                    color: visit.isMoving
+                        ? AppColors.background
+                        : color.withValues(alpha: 0.12),
                     shape: BoxShape.circle,
-                    border: visit.isOngoing ? Border.all(color: color, width: 2) : null,
+                    border: visit.isOngoing
+                        ? Border.all(color: color, width: 2)
+                        : null,
                   ),
                   child: Icon(icon, size: 16, color: color),
                 ),
                 Expanded(
-                  child: Container(width: 2, color: isLast ? Colors.transparent : AppColors.divider),
+                  child: Container(
+                    width: 2,
+                    color: isLast ? Colors.transparent : AppColors.divider,
+                  ),
                 ),
               ],
             ),
@@ -85,8 +95,12 @@ class VisitTile extends StatelessWidget {
                   Text(
                     visit.title,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: visit.isMoving ? FontWeight.w500 : FontWeight.w600,
-                      color: visit.isMoving ? AppColors.textSecondary : AppColors.foreground,
+                      fontWeight: visit.isMoving
+                          ? FontWeight.w500
+                          : FontWeight.w600,
+                      color: visit.isMoving
+                          ? AppColors.textSecondary
+                          : AppColors.foreground,
                     ),
                   ),
                   const SizedBox(height: 2),

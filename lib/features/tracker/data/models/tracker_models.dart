@@ -4,15 +4,17 @@ import 'package:latlong2/latlong.dart';
 class ChildProfile extends Equatable {
   const ChildProfile({
     required this.name,
-    required this.age,
-    required this.group,
     required this.deviceName,
     required this.deviceId,
+    this.age,
+    this.group,
   });
 
   final String name;
-  final int age;
-  final String group;
+
+  /// null — дата рождения не указана.
+  final int? age;
+  final String? group;
   final String deviceName;
   final String deviceId;
 
@@ -40,13 +42,17 @@ class DeviceStatus extends Equatable {
   final bool isWorn;
   final DateTime lastSync;
 
-  DeviceStatus copyWith({int? battery, int? signal, bool? isWorn, DateTime? lastSync}) =>
-      DeviceStatus(
-        battery: battery ?? this.battery,
-        signal: signal ?? this.signal,
-        isWorn: isWorn ?? this.isWorn,
-        lastSync: lastSync ?? this.lastSync,
-      );
+  DeviceStatus copyWith({
+    int? battery,
+    int? signal,
+    bool? isWorn,
+    DateTime? lastSync,
+  }) => DeviceStatus(
+    battery: battery ?? this.battery,
+    signal: signal ?? this.signal,
+    isWorn: isWorn ?? this.isWorn,
+    lastSync: lastSync ?? this.lastSync,
+  );
 
   @override
   List<Object?> get props => [battery, signal, isWorn, lastSync];
@@ -63,7 +69,11 @@ extension ActivityLevelX on ActivityLevel {
 }
 
 class VitalsSample extends Equatable {
-  const VitalsSample({required this.time, required this.temperature, required this.heartRate});
+  const VitalsSample({
+    required this.time,
+    required this.temperature,
+    required this.heartRate,
+  });
 
   final DateTime time;
   final double temperature;
@@ -103,7 +113,7 @@ class TrackPoint extends Equatable {
   List<Object?> get props => [time, position];
 }
 
-enum ZoneKind { home, school, park, family }
+enum ZoneKind { home, school, park, family, other }
 
 class SafeZone extends Equatable {
   const SafeZone({
@@ -156,7 +166,7 @@ class Visit extends Equatable {
   List<Object?> get props => [title, start, end, zone, isMoving, distance];
 }
 
-enum AlertType { sos, fever, zoneExit, zoneEnter, lowBattery, removed }
+enum AlertType { sos, fever, zoneExit, zoneEnter, lowBattery, removed, paired }
 
 enum AlertSeverity { info, warning, critical }
 
@@ -179,8 +189,10 @@ class AlertEvent extends Equatable {
 
   AlertSeverity get severity => switch (type) {
     AlertType.sos || AlertType.fever => AlertSeverity.critical,
-    AlertType.zoneExit || AlertType.lowBattery || AlertType.removed => AlertSeverity.warning,
-    AlertType.zoneEnter => AlertSeverity.info,
+    AlertType.zoneExit ||
+    AlertType.lowBattery ||
+    AlertType.removed => AlertSeverity.warning,
+    AlertType.zoneEnter || AlertType.paired => AlertSeverity.info,
   };
 
   AlertEvent read() => AlertEvent(

@@ -12,7 +12,11 @@ import '../../tracker/tracker_ui.dart';
 
 /// Мини-карта с текущей точкой ребёнка и статусом зоны.
 class LiveLocationCard extends StatefulWidget {
-  const LiveLocationCard({super.key, required this.snapshot, required this.onOpenMap});
+  const LiveLocationCard({
+    super.key,
+    required this.snapshot,
+    required this.onOpenMap,
+  });
 
   final TrackerSnapshot snapshot;
   final VoidCallback onOpenMap;
@@ -40,7 +44,10 @@ class _LiveLocationCardState extends State<LiveLocationCard> {
     if (!mounted) return;
     setState(() => _refreshing = false);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Местоположение обновлено'), duration: Duration(seconds: 2)),
+      const SnackBar(
+        content: Text('Местоположение обновлено'),
+        duration: Duration(seconds: 2),
+      ),
     );
   }
 
@@ -66,14 +73,20 @@ class _LiveLocationCardState extends State<LiveLocationCard> {
                   options: MapOptions(
                     initialCenter: s.position,
                     initialZoom: 15.5,
-                    interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+                    interactionOptions: const InteractionOptions(
+                      flags: InteractiveFlag.none,
+                    ),
                     onMapReady: () => _ready = true,
                     onTap: (_, _) => widget.onOpenMap(),
                   ),
                   children: [
                     osmTiles(),
                     zonesLayer(s.zones),
-                    childLayer(s.position, s.child.initial, alarm: s.sosActive || !inZone),
+                    childLayer(
+                      s.position,
+                      s.child.initial,
+                      alarm: s.sosActive || !inZone,
+                    ),
                   ],
                 ),
                 Positioned(
@@ -81,9 +94,13 @@ class _LiveLocationCardState extends State<LiveLocationCard> {
                   top: 12,
                   child: StatusPill(
                     label: inZone ? 'В безопасной зоне' : 'Вне зоны',
-                    icon: inZone ? Icons.verified_user_rounded : Icons.warning_rounded,
+                    icon: inZone
+                        ? Icons.verified_user_rounded
+                        : Icons.warning_rounded,
                     color: inZone ? AppColors.accent : AppColors.danger,
-                    background: inZone ? AppColors.accentSoft : AppColors.dangerSoft,
+                    background: inZone
+                        ? AppColors.accentSoft
+                        : AppColors.dangerSoft,
                   ),
                 ),
                 Positioned(
@@ -113,7 +130,9 @@ class _LiveLocationCardState extends State<LiveLocationCard> {
                 IconBadge(
                   icon: zone?.kind.icon ?? Icons.place_rounded,
                   color: zone?.kind.color ?? AppColors.danger,
-                  background: (zone?.kind.color ?? AppColors.danger).withValues(alpha: 0.12),
+                  background: (zone?.kind.color ?? AppColors.danger).withValues(
+                    alpha: 0.12,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -123,7 +142,7 @@ class _LiveLocationCardState extends State<LiveLocationCard> {
                       Text(s.placeLabel, style: theme.textTheme.titleMedium),
                       const SizedBox(height: 2),
                       Text(
-                        'С ${formatTime(visit.start)} · ±${s.accuracy.round()} м · ${formatAgo(s.updatedAt)}',
+                        'С ${formatTime(visit.start)} · ±${s.accuracy.round()} м · ${formatAgo(s.device.lastSync)}',
                         style: theme.textTheme.bodySmall,
                       ),
                     ],
@@ -141,7 +160,10 @@ class _LiveLocationCardState extends State<LiveLocationCard> {
                     : IconButton(
                         tooltip: 'Обновить местоположение',
                         onPressed: _refresh,
-                        icon: const Icon(Icons.my_location_rounded, color: AppColors.primary),
+                        icon: const Icon(
+                          Icons.my_location_rounded,
+                          color: AppColors.primary,
+                        ),
                       ),
               ],
             ),

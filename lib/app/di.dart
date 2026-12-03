@@ -1,17 +1,21 @@
 import 'package:get_it/get_it.dart';
 
+import '../core/network/api_client.dart';
+import '../core/storage/token_storage.dart';
 import '../features/assistant/data/ai_assistant.dart';
-import '../features/tracker/data/mock_tracker_repository.dart';
-import '../features/tracker/data/tracker_repository.dart';
+import '../features/auth/data/auth_repository.dart';
+import '../features/children/data/children_repository.dart';
 
 final sl = GetIt.instance;
 
-/// Composition root. Чтобы подключить настоящий бэкенд — замените моки здесь.
-void setupDependencies() {
+/// Composition root. Репозиторий трекера создаётся на экран ребёнка
+/// (демо — MockTrackerRepository, реальный — ApiTrackerRepository).
+void setupDependencies({TokenStorage? tokenStorage, ApiClient? apiClient}) {
+  final storage = tokenStorage ?? TokenStorage();
   sl
-    ..registerLazySingleton<TrackerRepository>(
-      MockTrackerRepository.new,
-      dispose: (r) => r.dispose(),
-    )
+    ..registerSingleton<TokenStorage>(storage)
+    ..registerSingleton<ApiClient>(apiClient ?? ApiClient(storage: storage))
+    ..registerLazySingleton<AuthRepository>(() => AuthRepository(sl(), sl()))
+    ..registerLazySingleton<ChildrenRepository>(() => ChildrenRepository(sl()))
     ..registerLazySingleton<AiAssistant>(MockAiAssistant.new);
 }

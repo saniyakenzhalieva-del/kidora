@@ -8,7 +8,10 @@ void main() {
   group('MockTrackerRepository', () {
     late MockTrackerRepository repo;
 
-    setUp(() => repo = MockTrackerRepository(tick: const Duration(milliseconds: 10)));
+    setUp(
+      () =>
+          repo = MockTrackerRepository(tick: const Duration(milliseconds: 10)),
+    );
     tearDown(() => repo.dispose());
 
     test('initial day: child in park, route and history present', () {

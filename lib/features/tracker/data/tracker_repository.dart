@@ -1,3 +1,5 @@
+import 'package:latlong2/latlong.dart';
+
 import 'models/tracker_models.dart';
 
 /// Демо-сценарии, которые можно запустить с мок-кулона.
@@ -7,6 +9,9 @@ enum DemoScenario { sos, fever, leaveZone, lowBattery, reset }
 /// позже его заменит реализация поверх API/WebSocket бэкенда.
 abstract interface class TrackerRepository {
   TrackerSnapshot get current;
+
+  /// true — симулятор: доступны демо-сценарии и звуковой сигнал.
+  bool get isDemo;
 
   Stream<TrackerSnapshot> watch();
 
@@ -21,6 +26,13 @@ abstract interface class TrackerRepository {
   void markAlertsRead();
 
   void runScenario(DemoScenario scenario);
+
+  Future<void> addZone({
+    required String name,
+    required ZoneKind kind,
+    required LatLng center,
+    required double radius,
+  });
 
   void dispose();
 }

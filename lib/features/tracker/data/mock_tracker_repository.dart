@@ -71,6 +71,43 @@ class MockTrackerRepository implements TrackerRepository {
   TrackerSnapshot get current => _snapshot;
 
   @override
+  bool get isDemo => true;
+
+  @override
+  Future<void> addZone({
+    required String name,
+    required ZoneKind kind,
+    required LatLng center,
+    required double radius,
+  }) async {
+    final s = _snapshot;
+    final zone = SafeZone(
+      id: 'z${_alertSeq++}',
+      name: name,
+      kind: kind,
+      center: center,
+      radius: radius,
+    );
+    _emit(
+      TrackerSnapshot(
+        child: s.child,
+        device: s.device,
+        vitals: s.vitals,
+        position: s.position,
+        accuracy: s.accuracy,
+        currentZone: s.currentZone,
+        zones: [...s.zones, zone],
+        route: s.route,
+        visits: s.visits,
+        vitalsHistory: s.vitalsHistory,
+        alerts: s.alerts,
+        updatedAt: DateTime.now(),
+        sosActive: s.sosActive,
+      ),
+    );
+  }
+
+  @override
   Stream<TrackerSnapshot> watch() => _controller.stream;
 
   @override
@@ -80,7 +117,8 @@ class MockTrackerRepository implements TrackerRepository {
   }
 
   @override
-  Future<void> ringDevice() => Future<void>.delayed(const Duration(milliseconds: 900));
+  Future<void> ringDevice() =>
+      Future<void>.delayed(const Duration(milliseconds: 900));
 
   @override
   void resolveSos() {
@@ -89,7 +127,11 @@ class MockTrackerRepository implements TrackerRepository {
 
   @override
   void markAlertsRead() {
-    _emit(_copy(alerts: [for (final a in _snapshot.alerts) a.isRead ? a : a.read()]));
+    _emit(
+      _copy(
+        alerts: [for (final a in _snapshot.alerts) a.isRead ? a : a.read()],
+      ),
+    );
   }
 
   @override
@@ -157,7 +199,10 @@ class MockTrackerRepository implements TrackerRepository {
     final LatLng next;
     if (_leavingZone) {
       // Уходит на северо-восток, ~12 м за тик.
-      next = LatLng(s.position.latitude + 0.00008, s.position.longitude + 0.00011);
+      next = LatLng(
+        s.position.latitude + 0.00008,
+        s.position.longitude + 0.00011,
+      );
     } else {
       final anchor = s.currentZone?.center ?? s.position;
       final jitter = LatLng(
@@ -165,7 +210,9 @@ class MockTrackerRepository implements TrackerRepository {
         s.position.longitude + (_rnd.nextDouble() - 0.5) * 0.00016,
       );
       final r = s.currentZone?.radius ?? 1e9;
-      next = _distance.as(LengthUnit.Meter, anchor, jitter) < r * 0.6 ? jitter : s.position;
+      next = _distance.as(LengthUnit.Meter, anchor, jitter) < r * 0.6
+          ? jitter
+          : s.position;
     }
 
     final zone = _zoneAt(next);
@@ -184,13 +231,23 @@ class MockTrackerRepository implements TrackerRepository {
           ),
         );
       } else if (zone != null) {
-        alerts.insert(0, _alert(AlertType.zoneEnter, 'Пришла: ${zone.name}', 'Кулон в безопасной зоне.', now));
+        alerts.insert(
+          0,
+          _alert(
+            AlertType.zoneEnter,
+            'Пришла: ${zone.name}',
+            'Кулон в безопасной зоне.',
+            now,
+          ),
+        );
       }
     }
 
     // Показатели
     final target = _feverMode ? 38.4 : 36.6;
-    var temp = s.vitals.temperature + (target - s.vitals.temperature) * (_feverMode ? 0.18 : 0.1);
+    var temp =
+        s.vitals.temperature +
+        (target - s.vitals.temperature) * (_feverMode ? 0.18 : 0.1);
     temp += (_rnd.nextDouble() - 0.5) * 0.06;
     final moving = _leavingZone || _rnd.nextDouble() > 0.35;
     final activity = _leavingZone
@@ -219,7 +276,10 @@ class MockTrackerRepository implements TrackerRepository {
 
     var history = s.vitalsHistory;
     if (now.difference(history.last.time) >= const Duration(minutes: 15)) {
-      history = [...history, VitalsSample(time: now, temperature: temp, heartRate: hr)];
+      history = [
+        ...history,
+        VitalsSample(time: now, temperature: temp, heartRate: hr),
+      ];
     }
 
     var battery = s.device.battery;
@@ -228,8 +288,17 @@ class MockTrackerRepository implements TrackerRepository {
     _emit(
       TrackerSnapshot(
         child: s.child,
-        device: s.device.copyWith(battery: battery, lastSync: now, signal: 3 + _rnd.nextInt(2)),
-        vitals: Vitals(temperature: temp, heartRate: hr, steps: steps, activity: activity),
+        device: s.device.copyWith(
+          battery: battery,
+          lastSync: now,
+          signal: 3 + _rnd.nextInt(2),
+        ),
+        vitals: Vitals(
+          temperature: temp,
+          heartRate: hr,
+          steps: steps,
+          activity: activity,
+        ),
         position: next,
         accuracy: precise ? 4 : 8 + _rnd.nextInt(10).toDouble(),
         currentZone: zone,
@@ -262,21 +331,37 @@ class MockTrackerRepository implements TrackerRepository {
   }
 
   SafeZone? _zoneAt(LatLng p) {
-    for (final z in _zones) {
+    for (final z in _snapshot.zones) {
       if (_distance.as(LengthUnit.Meter, z.center, p) <= z.radius) return z;
     }
     return null;
   }
 
-  AlertEvent _alert(AlertType type, String title, String message, DateTime time, {bool read = false}) =>
-      AlertEvent(id: 'a${_alertSeq++}', type: type, title: title, message: message, time: time, isRead: read);
+  AlertEvent _alert(
+    AlertType type,
+    String title,
+    String message,
+    DateTime time, {
+    bool read = false,
+  }) => AlertEvent(
+    id: 'a${_alertSeq++}',
+    type: type,
+    title: title,
+    message: message,
+    time: time,
+    isRead: read,
+  );
 
   void _emit(TrackerSnapshot s) {
     _snapshot = s;
     if (!_controller.isClosed) _controller.add(s);
   }
 
-  TrackerSnapshot _copy({DeviceStatus? device, List<AlertEvent>? alerts, bool? sosActive}) {
+  TrackerSnapshot _copy({
+    DeviceStatus? device,
+    List<AlertEvent>? alerts,
+    bool? sosActive,
+  }) {
     final s = _snapshot;
     return TrackerSnapshot(
       child: s.child,
@@ -338,7 +423,12 @@ class MockTrackerRepository implements TrackerRepository {
         isMoving: true,
         distance: _pathLength(toSchoolPath),
       ),
-      Visit(title: _school.name, zone: _school, start: atSchool, end: leaveSchool),
+      Visit(
+        title: _school.name,
+        zone: _school,
+        start: atSchool,
+        end: leaveSchool,
+      ),
       Visit(
         title: 'Прогулка с мамой',
         start: leaveSchool,
@@ -354,7 +444,8 @@ class MockTrackerRepository implements TrackerRepository {
       final t = ago(m);
       final napping = m <= 330 && m >= 210; // тихий час в саду
       final walking = (m <= 560 && m >= 545) || m <= 70;
-      final temp = 36.45 +
+      final temp =
+          36.45 +
           0.15 * sin(m / 90) +
           (walking ? 0.12 : 0) -
           (napping ? 0.1 : 0) +
@@ -367,7 +458,12 @@ class MockTrackerRepository implements TrackerRepository {
     return TrackerSnapshot(
       child: _child,
       device: DeviceStatus(battery: 68, signal: 4, isWorn: true, lastSync: now),
-      vitals: const Vitals(temperature: 36.6, heartRate: 98, steps: 7840, activity: ActivityLevel.walk),
+      vitals: const Vitals(
+        temperature: 36.6,
+        heartRate: 98,
+        steps: 7840,
+        activity: ActivityLevel.walk,
+      ),
       position: position,
       accuracy: 9,
       currentZone: _park,
@@ -376,15 +472,38 @@ class MockTrackerRepository implements TrackerRepository {
       visits: visits,
       vitalsHistory: history,
       alerts: [
-        _alert(AlertType.zoneEnter, 'Пришла: ${_park.name}', 'Кулон в безопасной зоне.', atPark),
-        _alert(AlertType.zoneExit, 'Ушла из детского сада', 'Покинула зону «${_school.name}» вместе с мамой.', leaveSchool, read: true),
-        _alert(AlertType.zoneEnter, 'Пришла: ${_school.name}', 'Кулон в безопасной зоне.', atSchool, read: true),
+        _alert(
+          AlertType.zoneEnter,
+          'Пришла: ${_park.name}',
+          'Кулон в безопасной зоне.',
+          atPark,
+        ),
+        _alert(
+          AlertType.zoneExit,
+          'Ушла из детского сада',
+          'Покинула зону «${_school.name}» вместе с мамой.',
+          leaveSchool,
+          read: true,
+        ),
+        _alert(
+          AlertType.zoneEnter,
+          'Пришла: ${_school.name}',
+          'Кулон в безопасной зоне.',
+          atSchool,
+          read: true,
+        ),
       ],
       updatedAt: now,
     );
   }
 
-  List<TrackPoint> _cluster(LatLng c, DateTime from, DateTime to, int n, {double spread = 0.00015}) {
+  List<TrackPoint> _cluster(
+    LatLng c,
+    DateTime from,
+    DateTime to,
+    int n, {
+    double spread = 0.00015,
+  }) {
     final step = to.difference(from) ~/ max(n, 1);
     return [
       for (var i = 0; i < n; i++)
@@ -398,7 +517,12 @@ class MockTrackerRepository implements TrackerRepository {
     ];
   }
 
-  List<TrackPoint> _path(List<LatLng> wps, DateTime from, DateTime to, int perSegment) {
+  List<TrackPoint> _path(
+    List<LatLng> wps,
+    DateTime from,
+    DateTime to,
+    int perSegment,
+  ) {
     final total = (wps.length - 1) * perSegment;
     final step = to.difference(from) ~/ total;
     final pts = <TrackPoint>[];
@@ -412,8 +536,12 @@ class MockTrackerRepository implements TrackerRepository {
           TrackPoint(
             from.add(step * k++),
             LatLng(
-              a.latitude + (b.latitude - a.latitude) * f + (_rnd.nextDouble() - 0.5) * 0.00003,
-              a.longitude + (b.longitude - a.longitude) * f + (_rnd.nextDouble() - 0.5) * 0.00003,
+              a.latitude +
+                  (b.latitude - a.latitude) * f +
+                  (_rnd.nextDouble() - 0.5) * 0.00003,
+              a.longitude +
+                  (b.longitude - a.longitude) * f +
+                  (_rnd.nextDouble() - 0.5) * 0.00003,
             ),
           ),
         );

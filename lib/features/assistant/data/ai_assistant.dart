@@ -20,13 +20,36 @@ class MockAiAssistant implements AiAssistant {
     final q = question.toLowerCase();
     bool has(List<String> words) => words.any(q.contains);
 
-    if (has(['sos', 'тревог', 'опасн', 'безопас', 'всё хорошо', 'все хорошо', 'в порядке'])) {
+    if (has([
+      'sos',
+      'тревог',
+      'опасн',
+      'безопас',
+      'всё хорошо',
+      'все хорошо',
+      'в порядке',
+    ])) {
       return _safety(s);
     }
-    if (has(['итог', 'сводк', 'отчёт', 'отчет', 'расскажи'])) return dailySummary(s);
+    if (has(['итог', 'сводк', 'отчёт', 'отчет', 'расскажи'])) {
+      return dailySummary(s);
+    }
     if (has(['где', 'место', 'находит', 'сейчас'])) return _where(s);
-    if (has(['температур', 'жар', 'болеет', 'заболел', 'градус', 'здоров'])) return _temperature(s);
-    if (has(['маршрут', 'ходил', 'была', 'был ', 'куда', 'путь', 'день', 'сегодня'])) return _route(s);
+    if (has(['температур', 'жар', 'болеет', 'заболел', 'градус', 'здоров'])) {
+      return _temperature(s);
+    }
+    if (has([
+      'маршрут',
+      'ходил',
+      'была',
+      'был ',
+      'куда',
+      'путь',
+      'день',
+      'сегодня',
+    ])) {
+      return _route(s);
+    }
     if (has(['пульс', 'сердц'])) return _heart(s);
     if (has(['шаг', 'актив', 'двига', 'гуля'])) return _activity(s);
     if (has(['заряд', 'батаре', 'кулон', 'устройств'])) return _device(s);
@@ -40,8 +63,12 @@ class MockAiAssistant implements AiAssistant {
   String dailySummary(TrackerSnapshot s) {
     final name = s.child.name;
     final temps = s.vitalsHistory.map((e) => e.temperature);
-    final maxT = temps.isEmpty ? s.vitals.temperature : temps.reduce((a, b) => a > b ? a : b);
-    final schoolVisit = s.visits.where((v) => v.zone?.kind == ZoneKind.school).firstOrNull;
+    final maxT = temps.isEmpty
+        ? s.vitals.temperature
+        : temps.reduce((a, b) => a > b ? a : b);
+    final schoolVisit = s.visits
+        .where((v) => v.zone?.kind == ZoneKind.school)
+        .firstOrNull;
     final buf = StringBuffer();
 
     if (s.sosActive) {
@@ -57,7 +84,9 @@ class MockAiAssistant implements AiAssistant {
       'За день ${formatSteps(s.vitals.steps)} шагов и ${formatDistance(s.distanceToday)} пути. ',
     );
     if (s.vitals.hasFever) {
-      buf.write('Температура повышена — ${formatTemp(s.vitals.temperature)}, стоит проверить самочувствие.');
+      buf.write(
+        'Температура повышена — ${formatTemp(s.vitals.temperature)}, стоит проверить самочувствие.',
+      );
     } else {
       buf.write('Температура в норме, максимум за день ${formatTemp(maxT)}.');
     }
@@ -66,7 +95,8 @@ class MockAiAssistant implements AiAssistant {
 
   String _where(TrackerSnapshot s) {
     final v = s.visits.last;
-    final since = 'с ${formatTime(v.start)} (${formatDuration(v.durationAt(s.updatedAt))})';
+    final since =
+        'с ${formatTime(v.start)} (${formatDuration(v.durationAt(s.updatedAt))})';
     if (s.currentZone == null) {
       return '${s.child.name} сейчас вне безопасных зон $since. '
           'Точность GPS около ${s.accuracy.round()} м, данные обновлены ${formatAgo(s.updatedAt)}. '
@@ -92,18 +122,21 @@ class MockAiAssistant implements AiAssistant {
   }
 
   String _route(TrackerSnapshot s) {
-    final lines = s.visits.map((v) {
-      final end = v.end == null ? 'сейчас' : formatTime(v.end!);
-      return '• ${formatTime(v.start)}–$end — ${v.title}';
-    }).join('\n');
+    final lines = s.visits
+        .map((v) {
+          final end = v.end == null ? 'сейчас' : formatTime(v.end!);
+          return '• ${formatTime(v.start)}–$end — ${v.title}';
+        })
+        .join('\n');
     return 'Маршрут за сегодня (${formatDistance(s.distanceToday)}):\n$lines';
   }
 
   String _heart(TrackerSnapshot s) {
-    final avg = s.vitalsHistory.map((e) => e.heartRate).reduce((a, b) => a + b) ~/
+    final avg =
+        s.vitalsHistory.map((e) => e.heartRate).reduce((a, b) => a + b) ~/
         s.vitalsHistory.length;
     return 'Пульс сейчас ${s.vitals.heartRate} уд/мин (${s.vitals.activity.label.toLowerCase()}). '
-        'В среднем за день $avg уд/мин — для ${s.child.age} лет норма примерно 80–120.';
+        'В среднем за день $avg уд/мин — для дошкольника норма примерно 80–120.';
   }
 
   String _activity(TrackerSnapshot s) {

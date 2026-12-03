@@ -13,7 +13,8 @@ Future<void> showDeviceSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    builder: (_) => BlocProvider.value(value: cubit, child: const _DeviceSheet()),
+    builder: (_) =>
+        BlocProvider.value(value: cubit, child: const _DeviceSheet()),
   );
 }
 
@@ -72,7 +73,10 @@ class _DeviceSheetState extends State<_DeviceSheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(s.child.deviceName, style: theme.textTheme.titleLarge),
-                    Text('ID ${s.child.deviceId}', style: theme.textTheme.bodySmall),
+                    Text(
+                      'ID ${s.child.deviceId}',
+                      style: theme.textTheme.bodySmall,
+                    ),
                   ],
                 ),
               ),
@@ -90,7 +94,11 @@ class _DeviceSheetState extends State<_DeviceSheet> {
                   valueColor: d.battery < 20 ? AppColors.danger : null,
                 ),
                 const Divider(),
-                _Row(icon: Icons.signal_cellular_alt_rounded, label: 'Сигнал', value: '${d.signal} из 4'),
+                _Row(
+                  icon: Icons.signal_cellular_alt_rounded,
+                  label: 'Сигнал',
+                  value: '${d.signal} из 4',
+                ),
                 const Divider(),
                 _Row(
                   icon: Icons.accessibility_new_rounded,
@@ -98,79 +106,109 @@ class _DeviceSheetState extends State<_DeviceSheet> {
                   value: d.isWorn ? 'Да' : 'Снят',
                 ),
                 const Divider(),
-                _Row(icon: Icons.sync_rounded, label: 'Синхронизация', value: formatAgo(d.lastSync)),
+                _Row(
+                  icon: Icons.sync_rounded,
+                  label: 'Синхронизация',
+                  value: formatAgo(d.lastSync),
+                ),
                 const Divider(),
-                const _Row(icon: Icons.sensors_rounded, label: 'Датчики', value: 'GPS · t° · пульс · шаги'),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: _ringing ? null : _ring,
-            icon: _ringing
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                  )
-                : const Icon(Icons.volume_up_rounded),
-            label: Text(_ringing ? 'Подаём сигнал…' : 'Найти кулон (звук)'),
-          ),
-          const SectionHeader('Демо-сценарии'),
-          Text(
-            'Данные сейчас моковые. Запустите событие, чтобы увидеть реакцию приложения.',
-            style: theme.textTheme.bodySmall,
-          ),
-          const SizedBox(height: 10),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                _ScenarioTile(
-                  icon: Icons.sos_rounded,
-                  color: AppColors.danger,
-                  title: 'Нажата кнопка SOS',
-                  onTap: () => _run(DemoScenario.sos, 'Сымитирован сигнал SOS'),
-                ),
-                const Divider(indent: 64),
-                _ScenarioTile(
-                  icon: Icons.thermostat_rounded,
-                  color: AppColors.warning,
-                  title: 'Температура растёт',
-                  onTap: () => _run(DemoScenario.fever, 'Температура начнёт расти в течение ~15 сек'),
-                ),
-                const Divider(indent: 64),
-                _ScenarioTile(
-                  icon: Icons.logout_rounded,
-                  color: AppColors.violet,
-                  title: 'Ребёнок уходит из зоны',
-                  onTap: () => _run(DemoScenario.leaveZone, 'Ребёнок движется к границе парка'),
-                ),
-                const Divider(indent: 64),
-                _ScenarioTile(
-                  icon: Icons.battery_alert_rounded,
-                  color: AppColors.primary,
-                  title: 'Разряжается кулон',
-                  onTap: () => _run(DemoScenario.lowBattery, 'Заряд кулона: 12%'),
-                ),
-                const Divider(indent: 64),
-                _ScenarioTile(
-                  icon: Icons.restart_alt_rounded,
-                  color: AppColors.textSecondary,
-                  title: 'Сбросить к обычному дню',
-                  onTap: () => _run(DemoScenario.reset, 'Данные сброшены'),
+                _Row(
+                  icon: Icons.sensors_rounded,
+                  label: 'Датчики',
+                  value: context.read<TrackerCubit>().isDemo
+                      ? 'GPS · t° · пульс · шаги'
+                      : 'GPS реальный · t°, пульс — тест',
                 ),
               ],
             ),
           ),
+          if (context.read<TrackerCubit>().isDemo) ..._demoSection(theme),
         ],
       ),
     );
   }
+
+  List<Widget> _demoSection(ThemeData theme) {
+    return [
+      const SizedBox(height: 16),
+      FilledButton.icon(
+        onPressed: _ringing ? null : _ring,
+        icon: _ringing
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
+              )
+            : const Icon(Icons.volume_up_rounded),
+        label: Text(_ringing ? 'Подаём сигнал…' : 'Найти кулон (звук)'),
+      ),
+      const SectionHeader('Демо-сценарии'),
+      Text(
+        'Данные сейчас моковые. Запустите событие, чтобы увидеть реакцию приложения.',
+        style: theme.textTheme.bodySmall,
+      ),
+      const SizedBox(height: 10),
+      AppCard(
+        padding: EdgeInsets.zero,
+        child: Column(
+          children: [
+            _ScenarioTile(
+              icon: Icons.sos_rounded,
+              color: AppColors.danger,
+              title: 'Нажата кнопка SOS',
+              onTap: () => _run(DemoScenario.sos, 'Сымитирован сигнал SOS'),
+            ),
+            const Divider(indent: 64),
+            _ScenarioTile(
+              icon: Icons.thermostat_rounded,
+              color: AppColors.warning,
+              title: 'Температура растёт',
+              onTap: () => _run(
+                DemoScenario.fever,
+                'Температура начнёт расти в течение ~15 сек',
+              ),
+            ),
+            const Divider(indent: 64),
+            _ScenarioTile(
+              icon: Icons.logout_rounded,
+              color: AppColors.violet,
+              title: 'Ребёнок уходит из зоны',
+              onTap: () => _run(
+                DemoScenario.leaveZone,
+                'Ребёнок движется к границе парка',
+              ),
+            ),
+            const Divider(indent: 64),
+            _ScenarioTile(
+              icon: Icons.battery_alert_rounded,
+              color: AppColors.primary,
+              title: 'Разряжается кулон',
+              onTap: () => _run(DemoScenario.lowBattery, 'Заряд кулона: 12%'),
+            ),
+            const Divider(indent: 64),
+            _ScenarioTile(
+              icon: Icons.restart_alt_rounded,
+              color: AppColors.textSecondary,
+              title: 'Сбросить к обычному дню',
+              onTap: () => _run(DemoScenario.reset, 'Данные сброшены'),
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.icon, required this.label, required this.value, this.valueColor});
+  const _Row({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.valueColor,
+  });
 
   final IconData icon;
   final String label;
@@ -221,9 +259,21 @@ class _ScenarioTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       minTileHeight: 56,
-      leading: IconBadge(icon: icon, color: color, background: color.withValues(alpha: 0.12), size: 36),
-      title: Text(title, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),
-      trailing: const Icon(Icons.play_arrow_rounded, color: AppColors.textTertiary),
+      leading: IconBadge(
+        icon: icon,
+        color: color,
+        background: color.withValues(alpha: 0.12),
+        size: 36,
+      ),
+      title: Text(
+        title,
+        style: Theme.of(context).textTheme.bodyMedium
+            ?.copyWith(fontWeight: FontWeight.w500),
+      ),
+      trailing: const Icon(
+        Icons.play_arrow_rounded,
+        color: AppColors.textTertiary,
+      ),
       onTap: onTap,
     );
   }

@@ -5,7 +5,11 @@ import '../../tracker/data/tracker_repository.dart';
 import '../data/ai_assistant.dart';
 
 class ChatMessage extends Equatable {
-  const ChatMessage({required this.text, required this.fromUser, required this.time});
+  const ChatMessage({
+    required this.text,
+    required this.fromUser,
+    required this.time,
+  });
 
   final String text;
   final bool fromUser;
@@ -58,7 +62,10 @@ class AssistantCubit extends Cubit<AssistantState> {
     if (q.isEmpty || state.isTyping) return;
     emit(
       AssistantState(
-        messages: [...state.messages, ChatMessage(text: q, fromUser: true, time: DateTime.now())],
+        messages: [
+          ...state.messages,
+          ChatMessage(text: q, fromUser: true, time: DateTime.now()),
+        ],
         isTyping: true,
       ),
     );

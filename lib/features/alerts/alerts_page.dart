@@ -27,7 +27,9 @@ class _AlertsPageState extends State<AlertsPage> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _cubit.markAlertsRead());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _cubit.markAlertsRead(),
+    );
   }
 
   @override
@@ -65,7 +67,11 @@ class _AlertCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          IconBadge(icon: alert.type.icon, color: sev.color, background: sev.background),
+          IconBadge(
+            icon: alert.type.icon,
+            color: sev.color,
+            background: sev.background,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -73,8 +79,18 @@ class _AlertCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Expanded(child: Text(alert.title, style: theme.textTheme.titleMedium?.copyWith(fontSize: 15))),
-                    Text(formatTime(alert.time), style: theme.textTheme.labelMedium),
+                    Expanded(
+                      child: Text(
+                        alert.title,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      formatTime(alert.time),
+                      style: theme.textTheme.labelMedium,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -90,7 +106,10 @@ class _AlertCard extends StatelessWidget {
                 margin: const EdgeInsets.only(top: 6),
                 width: 8,
                 height: 8,
-                decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+                decoration: const BoxDecoration(
+                  color: AppColors.primary,
+                  shape: BoxShape.circle,
+                ),
               ),
             ),
           ],
@@ -112,7 +131,11 @@ class _Empty extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.notifications_none_rounded, size: 48, color: AppColors.textTertiary),
+            const Icon(
+              Icons.notifications_none_rounded,
+              size: 48,
+              color: AppColors.textTertiary,
+            ),
             const SizedBox(height: 12),
             Text('Пока тихо', style: theme.textTheme.titleMedium),
             const SizedBox(height: 4),

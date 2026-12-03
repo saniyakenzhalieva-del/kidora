@@ -7,6 +7,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_card.dart';
 import '../tracker/cubit/tracker_cubit.dart';
 import '../tracker/data/models/tracker_models.dart';
+import 'add_zone_sheet.dart';
 import 'map_layers.dart';
 import 'visit_tile.dart';
 
@@ -65,8 +66,12 @@ class _MapPageState extends State<MapPage> {
                       initialCenter: s.position,
                       initialZoom: 15.5,
                       onMapReady: () => _ready = true,
+                      onLongPress: (_, point) =>
+                          showAddZoneSheet(context, point),
                       onPositionChanged: (_, hasGesture) {
-                        if (hasGesture && _follow) setState(() => _follow = false);
+                        if (hasGesture && _follow) {
+                          setState(() => _follow = false);
+                        }
                       },
                     ),
                     children: [
@@ -91,10 +96,15 @@ class _MapPageState extends State<MapPage> {
                           Expanded(child: _PlaceChip(snapshot: s)),
                           const SizedBox(width: 10),
                           _RoundButton(
-                            icon: _showRoute ? Icons.route_rounded : Icons.route_outlined,
-                            tooltip: _showRoute ? 'Скрыть маршрут' : 'Показать маршрут',
+                            icon: _showRoute
+                                ? Icons.route_rounded
+                                : Icons.route_outlined,
+                            tooltip: _showRoute
+                                ? 'Скрыть маршрут'
+                                : 'Показать маршрут',
                             active: _showRoute,
-                            onTap: () => setState(() => _showRoute = !_showRoute),
+                            onTap: () =>
+                                setState(() => _showRoute = !_showRoute),
                           ),
                         ],
                       ),
@@ -114,7 +124,9 @@ class _MapPageState extends State<MapPage> {
                       ),
                       const SizedBox(height: 10),
                       _RoundButton(
-                        icon: _follow ? Icons.my_location_rounded : Icons.location_searching_rounded,
+                        icon: _follow
+                            ? Icons.my_location_rounded
+                            : Icons.location_searching_rounded,
                         tooltip: 'К ребёнку',
                         active: _follow,
                         onTap: () => _recenter(s),
@@ -126,14 +138,20 @@ class _MapPageState extends State<MapPage> {
                   left: 16,
                   bottom: overSheet,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.85),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: const Text(
                       '© OpenStreetMap',
-                      style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   ),
                 ),
@@ -173,12 +191,14 @@ class _PlaceChip extends StatelessWidget {
               children: [
                 Text(
                   snapshot.placeLabel,
-                  style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
-                  '±${snapshot.accuracy.round()} м · ${formatAgo(snapshot.updatedAt)}',
+                  '±${snapshot.accuracy.round()} м · ${formatAgo(snapshot.device.lastSync)}',
                   style: theme.textTheme.labelMedium,
                 ),
               ],
@@ -232,7 +252,11 @@ class _TimelineSheet extends StatelessWidget {
     final theme = Theme.of(context);
     final s = snapshot;
     final visits = s.visits.reversed.toList();
-    final places = s.visits.where((v) => !v.isMoving).map((v) => v.title).toSet().length;
+    final places = s.visits
+        .where((v) => !v.isMoving)
+        .map((v) => v.title)
+        .toSet()
+        .length;
 
     return DraggableScrollableSheet(
       initialChildSize: initialSize,
@@ -244,7 +268,13 @@ class _TimelineSheet extends StatelessWidget {
         decoration: const BoxDecoration(
           color: AppColors.background,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          boxShadow: [BoxShadow(color: Color(0x220F3442), blurRadius: 20, offset: Offset(0, -4))],
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x220F3442),
+              blurRadius: 20,
+              offset: Offset(0, -4),
+            ),
+          ],
         ),
         child: ListView(
           controller: controller,
@@ -262,10 +292,18 @@ class _TimelineSheet extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             Text('Маршрут за сегодня', style: theme.textTheme.titleLarge),
+            const SizedBox(height: 2),
+            Text(
+              'Удерживайте палец на карте, чтобы добавить безопасную зону',
+              style: theme.textTheme.bodySmall,
+            ),
             const SizedBox(height: 12),
             Row(
               children: [
-                _Stat(label: 'Пройдено', value: formatDistance(s.distanceToday)),
+                _Stat(
+                  label: 'Пройдено',
+                  value: formatDistance(s.distanceToday),
+                ),
                 const SizedBox(width: 10),
                 _Stat(label: 'Мест', value: '$places'),
                 const SizedBox(width: 10),

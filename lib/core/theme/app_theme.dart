@@ -55,9 +55,21 @@ abstract final class AppTheme {
           fontWeight: FontWeight.w600,
           color: AppColors.foreground,
         ),
-        bodyLarge: TextStyle(fontSize: 16, color: AppColors.foreground, height: 1.45),
-        bodyMedium: TextStyle(fontSize: 14, color: AppColors.foreground, height: 1.4),
-        bodySmall: TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.35),
+        bodyLarge: TextStyle(
+          fontSize: 16,
+          color: AppColors.foreground,
+          height: 1.45,
+        ),
+        bodyMedium: TextStyle(
+          fontSize: 14,
+          color: AppColors.foreground,
+          height: 1.4,
+        ),
+        bodySmall: TextStyle(
+          fontSize: 13,
+          color: AppColors.textSecondary,
+          height: 1.35,
+        ),
         labelMedium: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w500,
@@ -72,7 +84,9 @@ abstract final class AppTheme {
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
             fontSize: 11,
-            fontWeight: states.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w500,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w600
+                : FontWeight.w500,
             color: states.contains(WidgetState.selected)
                 ? AppColors.primaryDark
                 : AppColors.textSecondary,
@@ -90,7 +104,9 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(0, 48),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
@@ -100,12 +116,18 @@ abstract final class AppTheme {
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
-      dividerTheme: const DividerThemeData(color: AppColors.divider, thickness: 1, space: 1),
+      dividerTheme: const DividerThemeData(
+        color: AppColors.divider,
+        thickness: 1,
+        space: 1,
+      ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.background,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
       ),
     );
   }

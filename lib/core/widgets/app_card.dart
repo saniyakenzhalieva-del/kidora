@@ -29,7 +29,11 @@ class AppCard extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: radius,
           boxShadow: const [
-            BoxShadow(color: Color(0x0F0F3442), blurRadius: 16, offset: Offset(0, 4)),
+            BoxShadow(
+              color: Color(0x0F0F3442),
+              blurRadius: 16,
+              offset: Offset(0, 4),
+            ),
           ],
         ),
         child: Material(
@@ -61,7 +65,10 @@ class SectionHeader extends StatelessWidget {
           Expanded(
             child: Semantics(
               header: true,
-              child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             ),
           ),
           ?trailing,
@@ -91,7 +98,10 @@ class IconBadge extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(size * 0.32)),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(size * 0.32),
+      ),
       child: Icon(icon, color: color, size: size * 0.52),
     );
   }
@@ -116,7 +126,10 @@ class StatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(999)),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(999),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -126,7 +139,11 @@ class StatusPill extends StatelessWidget {
             child: Text(
               label,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                color: color,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -136,7 +153,12 @@ class StatusPill extends StatelessWidget {
 }
 
 class ChildAvatar extends StatelessWidget {
-  const ChildAvatar({super.key, required this.initial, this.size = 48, this.ring = false});
+  const ChildAvatar({
+    super.key,
+    required this.initial,
+    this.size = 48,
+    this.ring = false,
+  });
 
   final String initial;
   final double size;
@@ -152,7 +174,13 @@ class ChildAvatar extends StatelessWidget {
         shape: BoxShape.circle,
         color: ring ? Colors.white : null,
         boxShadow: ring
-            ? const [BoxShadow(color: Color(0x330F3442), blurRadius: 10, offset: Offset(0, 3))]
+            ? const [
+                BoxShadow(
+                  color: Color(0x330F3442),
+                  blurRadius: 10,
+                  offset: Offset(0, 3),
+                ),
+              ]
             : null,
       ),
       child: Container(

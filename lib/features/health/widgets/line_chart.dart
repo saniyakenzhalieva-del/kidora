@@ -81,18 +81,28 @@ class _ChartPainter extends CustomPainter {
 
   static const _left = 34.0;
   static const _bottom = 20.0;
-  static const _labelStyle = TextStyle(fontSize: 11, color: AppColors.textSecondary);
+  static const _labelStyle = TextStyle(
+    fontSize: 11,
+    color: AppColors.textSecondary,
+  );
 
   @override
   void paint(Canvas canvas, Size size) {
     if (values.length < 2) return;
-    final chart = Rect.fromLTRB(_left, 6, size.width - 4, size.height - _bottom);
+    final chart = Rect.fromLTRB(
+      _left,
+      6,
+      size.width - 4,
+      size.height - _bottom,
+    );
     final t0 = times.first.millisecondsSinceEpoch.toDouble();
     final t1 = max(times.last.millisecondsSinceEpoch.toDouble(), t0 + 1);
 
-    double x(DateTime t) => chart.left + (t.millisecondsSinceEpoch - t0) / (t1 - t0) * chart.width;
+    double x(DateTime t) =>
+        chart.left + (t.millisecondsSinceEpoch - t0) / (t1 - t0) * chart.width;
     double y(double v) =>
-        chart.bottom - ((v.clamp(minY, maxY) - minY) / (maxY - minY)) * chart.height;
+        chart.bottom -
+        ((v.clamp(minY, maxY) - minY) / (maxY - minY)) * chart.height;
 
     // Сетка + подписи Y
     final grid = Paint()
@@ -107,9 +117,12 @@ class _ChartPainter extends CustomPainter {
 
     // Подписи X: начало, середина, конец
     for (final f in [0.0, 0.5, 1.0]) {
-      final t = DateTime.fromMillisecondsSinceEpoch((t0 + (t1 - t0) * f).round());
+      final t = DateTime.fromMillisecondsSinceEpoch(
+        (t0 + (t1 - t0) * f).round(),
+      );
       final label = formatTime(t);
-      final dx = (chart.left + chart.width * f - (f == 0 ? 0 : (f == 1 ? 30 : 15)));
+      final dx =
+          (chart.left + chart.width * f - (f == 0 ? 0 : (f == 1 ? 30 : 15)));
       _text(canvas, label, Offset(dx, chart.bottom + 5));
     }
 
@@ -120,14 +133,22 @@ class _ChartPainter extends CustomPainter {
         ..color = AppColors.danger.withValues(alpha: 0.7)
         ..strokeWidth = 1.2;
       for (var dx = chart.left; dx < chart.right; dx += 8) {
-        canvas.drawLine(Offset(dx, yy), Offset(min(dx + 4, chart.right), yy), dash);
+        canvas.drawLine(
+          Offset(dx, yy),
+          Offset(min(dx + 4, chart.right), yy),
+          dash,
+        );
       }
       if (thresholdLabel != null) {
         _text(
           canvas,
           thresholdLabel!,
           Offset(chart.right - 90, yy - 15),
-          style: const TextStyle(fontSize: 11, color: AppColors.danger, fontWeight: FontWeight.w600),
+          style: const TextStyle(
+            fontSize: 11,
+            color: AppColors.danger,
+            fontWeight: FontWeight.w600,
+          ),
           maxWidth: 90,
           align: TextAlign.right,
         );
@@ -182,11 +203,15 @@ class _ChartPainter extends CustomPainter {
     double maxWidth = 60,
     TextAlign align = TextAlign.left,
   }) {
-    final tp = TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: TextDirection.ltr,
-      textAlign: align,
-    )..layout(minWidth: align == TextAlign.right ? maxWidth : 0, maxWidth: maxWidth);
+    final tp =
+        TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: TextDirection.ltr,
+          textAlign: align,
+        )..layout(
+          minWidth: align == TextAlign.right ? maxWidth : 0,
+          maxWidth: maxWidth,
+        );
     tp.paint(canvas, at);
   }
 

@@ -16,7 +16,9 @@ import 'widgets/live_location_card.dart';
 import 'widgets/sos_banner.dart';
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key, required this.onOpenTab});
+  const HomePage({super.key, required this.onOpenTab, this.leading});
+
+  final Widget? leading;
 
   /// 1 — карта, 2 — здоровье, 3 — AI-помощник.
   final ValueChanged<int> onOpenTab;
@@ -29,7 +31,7 @@ class HomePage extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          _Header(snapshot: s),
+          _Header(snapshot: s, leading: leading),
           if (s.sosActive) ...[
             const SizedBox(height: 16),
             SosBanner(snapshot: s, onOpenMap: () => onOpenTab(1)),
@@ -42,7 +44,10 @@ class HomePage extends StatelessWidget {
           _AiSummaryCard(snapshot: s, onAsk: () => onOpenTab(3)),
           SectionHeader(
             'Сегодня',
-            trailing: TextButton(onPressed: () => onOpenTab(1), child: const Text('Весь маршрут')),
+            trailing: TextButton(
+              onPressed: () => onOpenTab(1),
+              child: const Text('Весь маршрут'),
+            ),
           ),
           _TimelinePreview(snapshot: s),
         ],
@@ -52,9 +57,10 @@ class HomePage extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.snapshot});
+  const _Header({required this.snapshot, this.leading});
 
   final TrackerSnapshot snapshot;
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -62,6 +68,7 @@ class _Header extends StatelessWidget {
     final unread = snapshot.unreadAlerts;
     return Row(
       children: [
+        if (leading != null) ...[leading!, const SizedBox(width: 8)],
         ChildAvatar(initial: snapshot.child.initial, size: 52),
         const SizedBox(width: 12),
         Expanded(
@@ -70,7 +77,10 @@ class _Header extends StatelessWidget {
             children: [
               Text(snapshot.child.name, style: theme.textTheme.headlineSmall),
               Text(
-                '${snapshot.child.age} лет · ${snapshot.child.deviceName}',
+                [
+                  if (snapshot.child.age != null) '${snapshot.child.age} лет',
+                  snapshot.child.deviceName,
+                ].join(' · '),
                 style: theme.textTheme.bodySmall,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -90,9 +100,15 @@ class _Header extends StatelessWidget {
         const SizedBox(width: 8),
         IconButton(
           tooltip: unread > 0 ? 'Уведомления: $unread новых' : 'Уведомления',
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const AlertsPage()),
-          ),
+          onPressed: () {
+            final cubit = context.read<TrackerCubit>();
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    BlocProvider.value(value: cubit, child: const AlertsPage()),
+              ),
+            );
+          },
           icon: Badge(
             isLabelVisible: unread > 0,
             label: Text('$unread'),
@@ -207,10 +223,19 @@ class _MetricTile extends StatelessWidget {
           children: [
             Row(
               children: [
-                IconBadge(icon: icon, color: color, background: background, size: 32),
+                IconBadge(
+                  icon: icon,
+                  color: color,
+                  background: background,
+                  size: 32,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(label, style: theme.textTheme.labelMedium, overflow: TextOverflow.ellipsis),
+                  child: Text(
+                    label,
+                    style: theme.textTheme.labelMedium,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ],
             ),
@@ -231,7 +256,10 @@ class _MetricTile extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               note,
-              style: theme.textTheme.bodySmall?.copyWith(color: color, fontWeight: FontWeight.w600),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ),
@@ -264,8 +292,16 @@ class _AiSummaryCard extends StatelessWidget {
                 size: 32,
               ),
               const SizedBox(width: 10),
-              Expanded(child: Text('Как прошёл день', style: theme.textTheme.titleMedium)),
-              Text(formatAgo(snapshot.updatedAt), style: theme.textTheme.labelMedium),
+              Expanded(
+                child: Text(
+                  'Как прошёл день',
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+              Text(
+                formatAgo(snapshot.device.lastSync),
+                style: theme.textTheme.labelMedium,
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -284,7 +320,11 @@ class _AiSummaryCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 4),
-              const Icon(Icons.arrow_forward_rounded, size: 18, color: AppColors.violet),
+              const Icon(
+                Icons.arrow_forward_rounded,
+                size: 18,
+                color: AppColors.violet,
+              ),
             ],
           ),
         ],

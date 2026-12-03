@@ -10,6 +10,7 @@ extension ZoneKindUi on ZoneKind {
     ZoneKind.school => Icons.school_rounded,
     ZoneKind.park => Icons.park_rounded,
     ZoneKind.family => Icons.favorite_rounded,
+    ZoneKind.other => Icons.place_rounded,
   };
 
   Color get color => switch (this) {
@@ -17,6 +18,17 @@ extension ZoneKindUi on ZoneKind {
     ZoneKind.school => AppColors.violet,
     ZoneKind.park => AppColors.accent,
     ZoneKind.family => const Color(0xFFDB2777),
+    ZoneKind.other => AppColors.warning,
+  };
+}
+
+extension ZoneKindLabel on ZoneKind {
+  String get label => switch (this) {
+    ZoneKind.home => 'Дом',
+    ZoneKind.school => 'Садик / школа',
+    ZoneKind.park => 'Парк',
+    ZoneKind.family => 'Родные',
+    ZoneKind.other => 'Другое',
   };
 }
 
@@ -28,6 +40,7 @@ extension AlertTypeUi on AlertType {
     AlertType.zoneEnter => Icons.login_rounded,
     AlertType.lowBattery => Icons.battery_alert_rounded,
     AlertType.removed => Icons.link_off_rounded,
+    AlertType.paired => Icons.link_rounded,
   };
 }
 
@@ -48,12 +61,24 @@ extension AlertSeverityUi on AlertSeverity {
 /// Цвет и подпись для температуры кожи.
 ({Color color, Color background, String label}) temperatureStatus(Vitals v) {
   if (v.hasFever) {
-    return (color: AppColors.danger, background: AppColors.dangerSoft, label: 'Повышена');
+    return (
+      color: AppColors.danger,
+      background: AppColors.dangerSoft,
+      label: 'Повышена',
+    );
   }
   if (v.isElevated) {
-    return (color: AppColors.warning, background: AppColors.warningSoft, label: 'Чуть выше');
+    return (
+      color: AppColors.warning,
+      background: AppColors.warningSoft,
+      label: 'Чуть выше',
+    );
   }
-  return (color: AppColors.accent, background: AppColors.accentSoft, label: 'Норма');
+  return (
+    color: AppColors.accent,
+    background: AppColors.accentSoft,
+    label: 'Норма',
+  );
 }
 
 IconData batteryIcon(int level) {

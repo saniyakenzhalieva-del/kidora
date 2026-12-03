@@ -21,8 +21,14 @@ class HealthPage extends StatelessWidget {
 
     // История + текущее значение как последняя точка.
     final times = [...s.vitalsHistory.map((e) => e.time), s.updatedAt];
-    final temps = [...s.vitalsHistory.map((e) => e.temperature), s.vitals.temperature];
-    final hrs = [...s.vitalsHistory.map((e) => e.heartRate.toDouble()), s.vitals.heartRate.toDouble()];
+    final temps = [
+      ...s.vitalsHistory.map((e) => e.temperature),
+      s.vitals.temperature,
+    ];
+    final hrs = [
+      ...s.vitalsHistory.map((e) => e.heartRate.toDouble()),
+      s.vitals.heartRate.toDouble(),
+    ];
 
     return SafeArea(
       bottom: false,
@@ -30,7 +36,10 @@ class HealthPage extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           Text('Здоровье', style: theme.textTheme.headlineSmall),
-          Text('Данные с датчиков кулона за сегодня', style: theme.textTheme.bodySmall),
+          Text(
+            'Данные с датчиков кулона за сегодня',
+            style: theme.textTheme.bodySmall,
+          ),
           const SizedBox(height: 16),
           _TemperatureCard(snapshot: s, times: times, temps: temps),
           const SizedBox(height: 12),
@@ -41,7 +50,11 @@ class HealthPage extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.info_outline_rounded, size: 16, color: AppColors.textTertiary),
+              const Icon(
+                Icons.info_outline_rounded,
+                size: 16,
+                color: AppColors.textTertiary,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -79,7 +92,11 @@ class _CardHeader extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        IconBadge(icon: icon, color: color, background: color.withValues(alpha: 0.12)),
+        IconBadge(
+          icon: icon,
+          color: color,
+          background: color.withValues(alpha: 0.12),
+        ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -102,7 +119,11 @@ class _CardHeader extends StatelessWidget {
 }
 
 class _TemperatureCard extends StatelessWidget {
-  const _TemperatureCard({required this.snapshot, required this.times, required this.temps});
+  const _TemperatureCard({
+    required this.snapshot,
+    required this.times,
+    required this.temps,
+  });
 
   final TrackerSnapshot snapshot;
   final List<DateTime> times;
@@ -123,7 +144,9 @@ class _TemperatureCard extends StatelessWidget {
             value: formatTemp(snapshot.vitals.temperature),
             pill: StatusPill(
               label: st.label,
-              icon: snapshot.vitals.hasFever ? Icons.warning_rounded : Icons.check_circle_rounded,
+              icon: snapshot.vitals.hasFever
+                  ? Icons.warning_rounded
+                  : Icons.check_circle_rounded,
               color: st.color,
               background: st.background,
             ),
@@ -132,7 +155,9 @@ class _TemperatureCard extends StatelessWidget {
           TimeLineChart(
             times: times,
             values: temps,
-            color: snapshot.vitals.hasFever ? AppColors.danger : AppColors.primary,
+            color: snapshot.vitals.hasFever
+                ? AppColors.danger
+                : AppColors.primary,
             minY: 35.8,
             maxY: max(38.6, maxT + 0.2),
             threshold: 37.5,
@@ -159,7 +184,11 @@ class _TemperatureCard extends StatelessWidget {
 }
 
 class _HeartCard extends StatelessWidget {
-  const _HeartCard({required this.snapshot, required this.times, required this.hrs});
+  const _HeartCard({
+    required this.snapshot,
+    required this.times,
+    required this.hrs,
+  });
 
   final TrackerSnapshot snapshot;
   final List<DateTime> times;

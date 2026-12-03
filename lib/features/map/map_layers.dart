@@ -60,16 +60,17 @@ PolylineLayer routeLayer(List<TrackPoint> route) => PolylineLayer(
   ],
 );
 
-MarkerLayer childLayer(LatLng position, String initial, {bool alarm = false}) => MarkerLayer(
-  markers: [
-    Marker(
-      point: position,
-      width: 88,
-      height: 88,
-      child: ChildMarker(initial: initial, alarm: alarm),
-    ),
-  ],
-);
+MarkerLayer childLayer(LatLng position, String initial, {bool alarm = false}) =>
+    MarkerLayer(
+      markers: [
+        Marker(
+          point: position,
+          width: 88,
+          height: 88,
+          child: ChildMarker(initial: initial, alarm: alarm),
+        ),
+      ],
+    );
 
 /// Аватар ребёнка с мягкой пульсацией, показывающей «живую» точку.
 class ChildMarker extends StatefulWidget {
@@ -82,8 +83,12 @@ class ChildMarker extends StatefulWidget {
   State<ChildMarker> createState() => _ChildMarkerState();
 }
 
-class _ChildMarkerState extends State<ChildMarker> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
+class _ChildMarkerState extends State<ChildMarker>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  );
 
   @override
   void didChangeDependencies() {
@@ -116,7 +121,10 @@ class _ChildMarkerState extends State<ChildMarker> with SingleTickerProviderStat
               child: Opacity(
                 opacity: (1 - _c.value) * 0.5,
                 child: Container(
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: color,
+                  ),
                 ),
               ),
             ),

@@ -11,7 +11,10 @@ import '../features/tracker/cubit/tracker_cubit.dart';
 import '../features/tracker/data/models/tracker_models.dart';
 
 class ShellPage extends StatefulWidget {
-  const ShellPage({super.key});
+  const ShellPage({super.key, this.leading});
+
+  /// Кнопка слева в шапке главной (назад / выход из демо).
+  final Widget? leading;
 
   @override
   State<ShellPage> createState() => _ShellPageState();
@@ -52,13 +55,14 @@ class _ShellPageState extends State<ShellPage> {
   Widget build(BuildContext context) {
     return BlocListener<TrackerCubit, TrackerSnapshot>(
       listenWhen: (a, b) =>
-          b.alerts.isNotEmpty && (a.alerts.isEmpty || a.alerts.first.id != b.alerts.first.id),
+          b.alerts.isNotEmpty &&
+          (a.alerts.isEmpty || a.alerts.first.id != b.alerts.first.id),
       listener: (context, s) => _onNewAlert(context, s.alerts.first),
       child: Scaffold(
         body: IndexedStack(
           index: _index,
           children: [
-            HomePage(onOpenTab: _open),
+            HomePage(onOpenTab: _open, leading: widget.leading),
             const MapPage(),
             const HealthPage(),
             const AssistantPage(),
