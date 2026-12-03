@@ -495,4 +495,9 @@ void main() {
       expect(empty.parentPhone, isNull);
     });
   });
+
+  test('по умолчанию приложение ходит на боевой сервер', () {
+    expect(resolveBaseUrl(), productionBaseUrl);
+    expect(productionBaseUrl, 'http://94.141.234.46:8080');
+  });
 }

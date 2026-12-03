@@ -12,6 +12,10 @@
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
+		<!-- Временно: сервер работает по http на IP (исключения ATS для IP не поддерживаются).
+		     Убрать, когда API переедет на домен с HTTPS. -->
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
 	</dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>

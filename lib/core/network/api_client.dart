@@ -5,15 +5,25 @@ import 'package:flutter/foundation.dart';
 
 import '../storage/token_storage.dart';
 
-/// Адрес API: `flutter run --dart-define=API_BASE_URL=https://api.kidora.kz`.
-/// По умолчанию — локальный бэкенд (Android-эмулятор видит хост как 10.0.2.2).
+/// Боевой сервер Kidora. Пока по http по IP — когда появится домен с HTTPS,
+/// заменить здесь и убрать исключения для http в Info.plist и
+/// android/app/src/main/res/xml/network_security_config.xml.
+const productionBaseUrl = 'http://94.141.234.46:8080';
+
+/// Адрес API. По умолчанию — сервер [productionBaseUrl].
+/// Локальный бэкенд: `flutter run --dart-define=API_BASE_URL=local`
+/// (iOS-симулятор → localhost, Android-эмулятор → 10.0.2.2)
+/// или любой адрес: `--dart-define=API_BASE_URL=http://192.168.1.10:8080`.
 String resolveBaseUrl() {
   const fromEnv = String.fromEnvironment('API_BASE_URL');
-  if (fromEnv.isNotEmpty) return fromEnv;
-  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-    return 'http://10.0.2.2:8080';
+  if (fromEnv == 'local') {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      return 'http://10.0.2.2:8080';
+    }
+    return 'http://localhost:8080';
   }
-  return 'http://localhost:8080';
+  if (fromEnv.isNotEmpty) return fromEnv;
+  return productionBaseUrl;
 }
 
 class ApiException implements Exception {
