@@ -166,7 +166,21 @@ class Visit extends Equatable {
   List<Object?> get props => [title, start, end, zone, isMoving, distance];
 }
 
-enum AlertType { sos, fever, zoneExit, zoneEnter, lowBattery, removed, paired }
+enum AlertType {
+  sos,
+  fever,
+  zoneExit,
+  zoneEnter,
+  lowBattery,
+  removed,
+  paired,
+
+  /// Быстрое сообщение ребёнка: «всё хорошо», «я на месте», «задерживаюсь».
+  checkin,
+
+  /// Ребёнок просит его забрать.
+  pickup,
+}
 
 enum AlertSeverity { info, warning, critical }
 
@@ -191,8 +205,11 @@ class AlertEvent extends Equatable {
     AlertType.sos || AlertType.fever => AlertSeverity.critical,
     AlertType.zoneExit ||
     AlertType.lowBattery ||
-    AlertType.removed => AlertSeverity.warning,
-    AlertType.zoneEnter || AlertType.paired => AlertSeverity.info,
+    AlertType.removed ||
+    AlertType.pickup => AlertSeverity.warning,
+    AlertType.zoneEnter ||
+    AlertType.paired ||
+    AlertType.checkin => AlertSeverity.info,
   };
 
   AlertEvent read() => AlertEvent(

@@ -31,7 +31,11 @@ class _ShellPageState extends State<ShellPage> {
       _open(0);
       return;
     }
-    if (alert.severity == AlertSeverity.info) return;
+    // Сообщения ребёнка показываем всегда, прочие info — только в ленте.
+    if (alert.severity == AlertSeverity.info &&
+        alert.type != AlertType.checkin) {
+      return;
+    }
     HapticFeedback.mediumImpact();
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()

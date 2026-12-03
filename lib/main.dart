@@ -6,7 +6,7 @@ import 'core/network/api_client.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/cubit/session_cubit.dart';
-import 'features/auth/pages/welcome_page.dart';
+import 'features/auth/pages/login_page.dart';
 import 'features/child_device/pages/child_device_page.dart';
 import 'features/children/pages/children_page.dart';
 import 'features/tracker/pages/tracking_page.dart';
@@ -46,7 +46,7 @@ class _Root extends StatelessWidget {
           Navigator.of(context).popUntil((r) => r.isFirst),
       builder: (context, s) => switch (s.status) {
         SessionStatus.unknown => const _Splash(),
-        SessionStatus.unauthenticated => WelcomePage(sessionExpired: s.expired),
+        SessionStatus.unauthenticated => LoginPage(sessionExpired: s.expired),
         SessionStatus.parent => const ChildrenPage(),
         SessionStatus.child => ChildDevicePage(child: s.child!),
         SessionStatus.demo => DemoTrackingPage(

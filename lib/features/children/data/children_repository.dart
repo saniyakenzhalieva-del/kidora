@@ -13,7 +13,7 @@ class PairingCode extends Equatable {
   final String code;
   final DateTime expiresAt;
 
-  /// «K7M4QP» → «K7M 4QP» для удобного чтения вслух.
+  /// «482913» → «482 913» для удобного чтения вслух.
   String get pretty =>
       code.length == 6 ? '${code.substring(0, 3)} ${code.substring(3)}' : code;
 
@@ -28,6 +28,8 @@ class ChildSummary extends Equatable {
     required this.paired,
     this.birthDate,
     this.deviceName,
+    this.pairedAt,
+    this.phone,
     this.pairingCode,
     this.lastSeenAt,
     this.battery,
@@ -47,6 +49,10 @@ class ChildSummary extends Equatable {
       paired: j['paired'] as bool? ?? false,
       birthDate: birth == null ? null : DateTime.parse(birth),
       deviceName: j['device_name'] as String?,
+      phone: j['phone'] as String?,
+      pairedAt: j['paired_at'] == null
+          ? null
+          : DateTime.parse(j['paired_at'] as String),
       pairingCode: code == null ? null : PairingCode.fromJson(code),
       lastSeenAt: loc == null
           ? null
@@ -63,6 +69,12 @@ class ChildSummary extends Equatable {
   final bool paired;
   final DateTime? birthDate;
   final String? deviceName;
+
+  /// Когда подключено текущее устройство; меняется при каждом новом коде.
+  final DateTime? pairedAt;
+
+  /// Номер телефона ребёнка — родитель звонит по нему из списка.
+  final String? phone;
   final PairingCode? pairingCode;
   final DateTime? lastSeenAt;
   final int? battery;
@@ -86,6 +98,8 @@ class ChildSummary extends Equatable {
     paired,
     birthDate,
     deviceName,
+    pairedAt,
+    phone,
     pairingCode,
     lastSeenAt,
     battery,
@@ -114,11 +128,13 @@ class ChildrenRepository {
   Future<ChildSummary> create({
     required String name,
     DateTime? birthDate,
+    String phone = '',
   }) async {
     final res = await _api.post(
       '/v1/children',
       body: {
         'name': name,
+        'phone': phone,
         if (birthDate != null)
           'birth_date':
               '${birthDate.year.toString().padLeft(4, '0')}-${birthDate.month.toString().padLeft(2, '0')}-${birthDate.day.toString().padLeft(2, '0')}',

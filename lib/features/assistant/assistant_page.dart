@@ -92,7 +92,11 @@ class _AssistantPageState extends State<AssistantPage> {
                       return const _TypingBubble();
                     }
                     final m = state.messages[i];
-                    return _Bubble(text: m.text, fromUser: m.fromUser);
+                    return _Bubble(
+                      text: m.text,
+                      fromUser: m.fromUser,
+                      isError: m.isError,
+                    );
                   },
                 ),
               ),
@@ -185,10 +189,15 @@ class _AssistantPageState extends State<AssistantPage> {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.text, required this.fromUser});
+  const _Bubble({
+    required this.text,
+    required this.fromUser,
+    this.isError = false,
+  });
 
   final String text;
   final bool fromUser;
+  final bool isError;
 
   @override
   Widget build(BuildContext context) {
@@ -202,7 +211,11 @@ class _Bubble extends StatelessWidget {
           margin: const EdgeInsets.symmetric(vertical: 4),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: fromUser ? AppColors.primary : AppColors.surface,
+            color: fromUser
+                ? AppColors.primary
+                : isError
+                ? AppColors.warningSoft
+                : AppColors.surface,
             borderRadius: BorderRadius.only(
               topLeft: const Radius.circular(18),
               topRight: const Radius.circular(18),
@@ -222,7 +235,11 @@ class _Bubble extends StatelessWidget {
           child: SelectableText(
             text,
             style: TextStyle(
-              color: fromUser ? Colors.white : AppColors.foreground,
+              color: fromUser
+                  ? Colors.white
+                  : isError
+                  ? AppColors.warning
+                  : AppColors.foreground,
               fontSize: 15,
               height: 1.4,
             ),

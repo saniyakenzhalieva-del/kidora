@@ -1,9 +1,18 @@
+import '../../../core/network/api_client.dart';
 import '../../../core/utils/formatters.dart';
 import '../../tracker/data/models/tracker_models.dart';
 
-/// Контракт AI-помощника. В проде — запрос к LLM с контекстом из данных кулона.
+/// Реплика диалога, которую помощник учитывает как контекст.
+typedef ChatTurn = ({bool fromUser, String text});
+
+/// Контракт AI-помощника.
 abstract interface class AiAssistant {
-  Future<String> reply(String question, TrackerSnapshot context);
+  /// [history] — предыдущие реплики (без текущего вопроса), старые первыми.
+  Future<String> reply(
+    String question,
+    TrackerSnapshot context, {
+    List<ChatTurn> history,
+  });
 
   String dailySummary(TrackerSnapshot context);
 }
@@ -15,7 +24,11 @@ class MockAiAssistant implements AiAssistant {
   final Duration latency;
 
   @override
-  Future<String> reply(String question, TrackerSnapshot s) async {
+  Future<String> reply(
+    String question,
+    TrackerSnapshot s, {
+    List<ChatTurn> history = const [],
+  }) async {
     await Future<void>.delayed(latency);
     final q = question.toLowerCase();
     bool has(List<String> words) => words.any(q.contains);
@@ -167,4 +180,55 @@ class MockAiAssistant implements AiAssistant {
     }
     return 'Обратите внимание: ${issues.join(', ')}.';
   }
+}
+
+/// Настоящий помощник: вопрос уходит на бэкенд, тот собирает данные ребёнка
+/// и спрашивает LLM. Ключ OpenAI есть только на сервере.
+class ApiAiAssistant implements AiAssistant {
+  ApiAiAssistant(this._api, this._childId, {AiAssistant? local})
+    : _local = local ?? const MockAiAssistant();
+
+  final ApiClient _api;
+  final String _childId;
+  final AiAssistant _local;
+
+  /// Сервер принимает до 20 реплик по 2000 символов.
+  static const maxHistory = 11;
+  static const maxChars = 2000;
+
+  static String _clip(String s) =>
+      s.length <= maxChars ? s : s.substring(0, maxChars);
+
+  @override
+  Future<String> reply(
+    String question,
+    TrackerSnapshot context, {
+    List<ChatTurn> history = const [],
+  }) async {
+    final recent = history.length > maxHistory
+        ? history.sublist(history.length - maxHistory)
+        : history;
+    final messages = [
+      for (final t in recent)
+        if (t.text.trim().isNotEmpty)
+          {'role': t.fromUser ? 'user' : 'assistant', 'content': _clip(t.text)},
+      {'role': 'user', 'content': _clip(question)},
+    ];
+    final res = await _api.post(
+      '/v1/children/$_childId/assistant',
+      body: {'messages': messages},
+    );
+    final reply = (res['reply'] as String?)?.trim() ?? '';
+    if (reply.isEmpty) {
+      throw const ApiException(
+        'ai_empty',
+        'Помощник не ответил, повторите вопрос',
+      );
+    }
+    return reply;
+  }
+
+  /// Короткая сводка на главной считается локально — без запроса к LLM.
+  @override
+  String dailySummary(TrackerSnapshot context) => _local.dailySummary(context);
 }

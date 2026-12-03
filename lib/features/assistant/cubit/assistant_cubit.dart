@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/network/api_client.dart';
 import '../../tracker/data/tracker_repository.dart';
 import '../data/ai_assistant.dart';
 
@@ -9,14 +10,18 @@ class ChatMessage extends Equatable {
     required this.text,
     required this.fromUser,
     required this.time,
+    this.isError = false,
   });
 
   final String text;
   final bool fromUser;
   final DateTime time;
 
+  /// Сообщение об ошибке: показываем, но не отправляем в историю диалога.
+  final bool isError;
+
   @override
-  List<Object?> get props => [text, fromUser, time];
+  List<Object?> get props => [text, fromUser, time, isError];
 }
 
 class AssistantState extends Equatable {
@@ -60,6 +65,11 @@ class AssistantCubit extends Cubit<AssistantState> {
   Future<void> send(String text) async {
     final q = text.trim();
     if (q.isEmpty || state.isTyping) return;
+    // Приветствие (первое сообщение) и ошибки в контекст не идут.
+    final history = [
+      for (final m in state.messages.skip(1))
+        if (!m.isError) (fromUser: m.fromUser, text: m.text),
+    ];
     emit(
       AssistantState(
         messages: [
@@ -69,15 +79,26 @@ class AssistantCubit extends Cubit<AssistantState> {
         isTyping: true,
       ),
     );
-    final answer = await _ai.reply(q, _tracker.current);
+    ChatMessage answer;
+    try {
+      final text = await _ai.reply(q, _tracker.current, history: history);
+      answer = ChatMessage(text: text, fromUser: false, time: DateTime.now());
+    } on ApiException catch (e) {
+      answer = ChatMessage(
+        text: e.message,
+        fromUser: false,
+        time: DateTime.now(),
+        isError: true,
+      );
+    } catch (_) {
+      answer = ChatMessage(
+        text: 'Не получилось получить ответ. Попробуйте ещё раз.',
+        fromUser: false,
+        time: DateTime.now(),
+        isError: true,
+      );
+    }
     if (isClosed) return;
-    emit(
-      AssistantState(
-        messages: [
-          ...state.messages,
-          ChatMessage(text: answer, fromUser: false, time: DateTime.now()),
-        ],
-      ),
-    );
+    emit(AssistantState(messages: [...state.messages, answer]));
   }
 }

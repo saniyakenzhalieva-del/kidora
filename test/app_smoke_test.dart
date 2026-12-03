@@ -23,9 +23,19 @@ void main() {
       await tester.pumpWidget(const KidoraApp());
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Без токенов — экран выбора роли; заходим в демо.
-      expect(find.text('Я родитель'), findsOneWidget);
-      expect(find.text('Это телефон ребёнка'), findsOneWidget);
+      // Без токенов — единый экран входа; заходим в демо.
+      expect(find.text('Родитель'), findsOneWidget);
+      expect(find.text('Ребёнок'), findsOneWidget);
+      expect(find.text('Логин'), findsOneWidget);
+      // Подписи переключателя ролей — по центру по вертикали.
+      final label = find.text('Родитель');
+      final track = find
+          .ancestor(of: label, matching: find.byType(Stack))
+          .first;
+      expect(
+        (tester.getCenter(label).dy - tester.getCenter(track).dy).abs(),
+        lessThan(2),
+      );
       await tester.tap(find.text('Демо без регистрации'));
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Айлин'), findsOneWidget);
@@ -56,14 +66,26 @@ void main() {
       await tester.tap(find.text('Главная').last);
       await tester.pump(const Duration(milliseconds: 400));
 
-      // Экран входа родителя тоже без переполнений.
+      // Экран входа во всех режимах тоже без переполнений.
       await tester.tap(find.byTooltip('Выйти из демо'));
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.text('Я родитель'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Регистрация').first);
+      await tester.tap(find.text('Зарегистрироваться'));
       await tester.pumpAndSettle();
-      expect(find.text('Ваше имя'), findsOneWidget);
+      expect(find.text('Ваше имя (необязательно)'), findsOneWidget);
+      expect(find.text('Ваш телефон (необязательно)'), findsOneWidget);
+      expect(find.text('Создать аккаунт'), findsOneWidget);
+
+      await tester.tap(find.text('Ребёнок'));
+      await tester.pumpAndSettle();
+      expect(find.text('Код подключения'), findsOneWidget);
+      expect(find.text('Логин'), findsNothing);
+      // Неполный код не уходит на сервер.
+      await tester.enterText(find.byType(TextField), '12a3');
+      await tester.tap(find.text('Подключить'));
+      await tester.pumpAndSettle();
+      expect(find.text('Код состоит из 6 цифр'), findsOneWidget);
+      expect(find.text('3'), findsOneWidget); // буквы отфильтрованы
+      expect(find.text('a'), findsNothing);
 
       // Останавливаем таймер мок-кулона.
       await tester.pumpWidget(const SizedBox());

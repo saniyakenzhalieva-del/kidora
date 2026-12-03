@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../tracker/data/models/tracker_models.dart' show ZoneKind;
 
 enum LocationAccess { unknown, granted, serviceDisabled, denied, deniedForever }
 
@@ -130,6 +131,22 @@ class LocationReporter {
     }
   }
 
+  /// Быстрое сообщение родителям: ok | arrived | late | pickup.
+  Future<void> checkin(String kind) async {
+    final p = _last;
+    await _api.post(
+      '/v1/device/checkin',
+      body: {
+        'kind': kind,
+        if (p != null) ...{'lat': p.latitude, 'lng': p.longitude},
+      },
+    );
+  }
+
+  /// Места ребёнка, текущая зона и номер родителя для звонка.
+  Future<ChildHome> home() async =>
+      ChildHome.fromJson(await _api.get('/v1/device/home'));
+
   /// SOS с последней известной точкой.
   Future<void> sos() async {
     final p = _last ?? await Geolocator.getLastKnownPosition();
@@ -185,4 +202,42 @@ class ReporterStatus {
     pending: pending ?? this.pending,
     error: clearError ? null : (error ?? this.error),
   );
+}
+
+class ChildPlace {
+  const ChildPlace({required this.id, required this.name, required this.kind});
+
+  final String id;
+  final String name;
+  final ZoneKind kind;
+}
+
+class ChildHome {
+  const ChildHome({
+    this.zones = const [],
+    this.currentZoneId,
+    this.parentName = '',
+    this.parentPhone,
+  });
+
+  factory ChildHome.fromJson(Map<String, dynamic> j) => ChildHome(
+    zones: [
+      for (final z in (j['zones'] as List? ?? const []).cast<Map>())
+        ChildPlace(
+          id: z['id'] as String,
+          name: z['name'] as String,
+          kind:
+              ZoneKind.values.where((k) => k.name == z['kind']).firstOrNull ??
+              ZoneKind.other,
+        ),
+    ],
+    currentZoneId: j['current_zone_id'] as String?,
+    parentName: (j['parent'] as Map?)?['name'] as String? ?? '',
+    parentPhone: (j['parent'] as Map?)?['phone'] as String?,
+  );
+
+  final List<ChildPlace> zones;
+  final String? currentZoneId;
+  final String parentName;
+  final String? parentPhone;
 }

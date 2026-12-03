@@ -3,7 +3,14 @@ import 'dart:typed_data';
 
 import 'package:balahelp/core/network/api_client.dart';
 import 'package:balahelp/core/storage/token_storage.dart';
+import 'package:balahelp/core/utils/phone.dart';
+import 'package:balahelp/features/auth/data/auth_repository.dart';
+import 'package:balahelp/features/child_device/data/location_reporter.dart';
+import 'package:balahelp/features/children/data/children_repository.dart';
+import 'package:balahelp/features/assistant/cubit/assistant_cubit.dart';
+import 'package:balahelp/features/assistant/data/ai_assistant.dart';
 import 'package:balahelp/features/tracker/data/api_tracker_repository.dart';
+import 'package:balahelp/features/tracker/data/mock_tracker_repository.dart';
 import 'package:balahelp/features/tracker/data/models/tracker_models.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -76,7 +83,7 @@ void main() {
       var refreshes = 0;
       final adapter = FakeAdapter({
         'GET /v1/me': (o) => o.headers['Authorization'] == 'Bearer new'
-            ? (200, {'id': '1', 'phone': '+77011112233', 'name': 'Мама'})
+            ? (200, {'id': '1', 'login': 'mama', 'name': 'Мама'})
             : (
                 401,
                 {
@@ -344,5 +351,148 @@ void main() {
     expect(visits[1].isMoving, isTrue);
     expect(visits[1].distance, greaterThan(400));
     expect(visits[2].isOngoing, isTrue);
+  });
+
+  group('AI-помощник через бэкенд', () {
+    const parent = SessionTokens(
+      access: 'a',
+      refresh: 'r',
+      role: SessionRole.parent,
+    );
+
+    test('отправляет историю диалога и возвращает ответ', () async {
+      Map<String, dynamic>? sent;
+      final adapter = FakeAdapter({
+        'POST /v1/children/c1/assistant': (o) {
+          sent = o.data as Map<String, dynamic>;
+          return (200, {'reply': '  Айлин в садике.  '});
+        },
+      });
+      final api = client(adapter, MemoryTokenStorage()..value = parent);
+      final repo = MockTrackerRepository(tick: const Duration(hours: 1));
+      addTearDown(repo.dispose);
+      final cubit = AssistantCubit(ApiAiAssistant(api, 'c1'), repo);
+      addTearDown(cubit.close);
+
+      await cubit.send('Где она?');
+      await cubit.send('А температура?');
+
+      final msgs = (sent!['messages'] as List).cast<Map>();
+      // Приветствие не отправляется; последняя реплика — текущий вопрос.
+      expect(msgs.map((m) => m['role']), ['user', 'assistant', 'user']);
+      expect(msgs.first['content'], 'Где она?');
+      expect(msgs.last['content'], 'А температура?');
+      expect(cubit.state.messages.last.text, 'Айлин в садике.');
+      expect(cubit.state.isTyping, isFalse);
+    });
+
+    test('ошибка сервера показывается и не попадает в историю', () async {
+      var calls = 0;
+      Map<String, dynamic>? sent;
+      final adapter = FakeAdapter({
+        'POST /v1/children/c1/assistant': (o) {
+          calls++;
+          sent = o.data as Map<String, dynamic>;
+          return calls == 1
+              ? (
+                  503,
+                  {
+                    'error': {
+                      'code': 'ai_unavailable',
+                      'message': 'AI-помощник временно недоступен',
+                    },
+                  },
+                )
+              : (200, {'reply': 'Ок'});
+        },
+      });
+      final api = client(adapter, MemoryTokenStorage()..value = parent);
+      final repo = MockTrackerRepository(tick: const Duration(hours: 1));
+      addTearDown(repo.dispose);
+      final cubit = AssistantCubit(ApiAiAssistant(api, 'c1'), repo);
+      addTearDown(cubit.close);
+
+      await cubit.send('Где она?');
+      final err = cubit.state.messages.last;
+      expect(err.isError, isTrue);
+      expect(err.text, 'AI-помощник временно недоступен');
+
+      await cubit.send('Повтори');
+      final msgs = (sent!['messages'] as List).cast<Map>();
+      expect(msgs.map((m) => m['role']), ['user', 'user']);
+      expect(cubit.state.messages.last.text, 'Ок');
+    });
+  });
+
+  group('Телефоны и экран ребёнка', () {
+    test('formatPhone и looksLikePhone', () {
+      expect(formatPhone('+77011112233'), '+7 701 111 22 33');
+      expect(formatPhone('+4915112345678'), '+4915112345678');
+      expect(looksLikePhone('8 (701) 111-22-33'), isTrue);
+      expect(looksLikePhone('+7 '), isFalse);
+    });
+
+    test('номера родителя и ребёнка читаются из ответов', () {
+      final parent = ParentUser.fromJson({
+        'id': '1',
+        'login': 'mama',
+        'name': 'Мама',
+        'phone': '+77011112233',
+      });
+      expect(parent.phone, '+77011112233');
+      final child = ChildSummary.fromJson({
+        'id': 'c1',
+        'name': 'Аяжан',
+        'paired': true,
+        'phone': '+77025556677',
+      });
+      expect(child.phone, '+77025556677');
+      expect(child.pairedAt, isNull);
+      final repaired = ChildSummary.fromJson({
+        'id': 'c1',
+        'name': 'Аяжан',
+        'paired': true,
+        'paired_at': '2026-12-03T12:00:00Z',
+      });
+      expect(repaired.pairedAt, DateTime.utc(2026, 12, 3, 12));
+      expect(repaired == child, isFalse);
+    });
+
+    test('ChildHome: места, текущая зона и кому звонить', () {
+      final h = ChildHome.fromJson({
+        'zones': [
+          {
+            'id': 'z1',
+            'name': 'Школа',
+            'kind': 'school',
+            'lat': 43.2,
+            'lng': 76.9,
+            'radius_m': 150,
+          },
+          {
+            'id': 'z2',
+            'name': 'Бассейн',
+            'kind': 'pool',
+            'lat': 43.3,
+            'lng': 76.8,
+            'radius_m': 80,
+          },
+        ],
+        'current_zone_id': 'z1',
+        'parent': {'name': 'Мама', 'phone': '+77011112233'},
+      });
+      expect(h.zones.map((z) => z.kind), [ZoneKind.school, ZoneKind.other]);
+      expect(h.currentZoneId, 'z1');
+      expect(h.parentName, 'Мама');
+      expect(h.parentPhone, '+77011112233');
+
+      final empty = ChildHome.fromJson({
+        'zones': [],
+        'current_zone_id': null,
+        'parent': {'name': 'Папа', 'phone': null},
+      });
+      expect(empty.zones, isEmpty);
+      expect(empty.parentPhone, isNull);
+    });
   });
 }

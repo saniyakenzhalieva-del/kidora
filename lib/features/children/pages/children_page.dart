@@ -5,9 +5,11 @@ import '../../../app/di.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/phone.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../auth/cubit/session_cubit.dart';
+import '../../auth/data/auth_repository.dart';
 import '../../tracker/pages/tracking_page.dart';
 import '../cubit/children_cubit.dart';
 import '../data/children_repository.dart';
@@ -27,6 +29,47 @@ class ChildrenPage extends StatelessWidget {
 
 class _ChildrenView extends StatelessWidget {
   const _ChildrenView();
+
+  /// Новый код для ребёнка: телефон вышел из аккаунта или его сменили.
+  Future<void> _repair(BuildContext context, ChildSummary c) async {
+    final cubit = context.read<ChildrenCubit>();
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => PairingCodePage(child: c)));
+    await cubit.load(silent: true);
+  }
+
+  Future<void> _remove(BuildContext context, ChildSummary c) async {
+    final cubit = context.read<ChildrenCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Удалить ${c.name}?'),
+        content: const Text(
+          'Маршруты, места и события ребёнка удалятся, а его телефон отключится. '
+          'Это нельзя отменить.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Отмена'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            child: const Text('Удалить'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await cubit.remove(c.id);
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
 
   Future<void> _open(BuildContext context, ChildSummary c) async {
     final cubit = context.read<ChildrenCubit>();
@@ -63,6 +106,16 @@ class _ChildrenView extends StatelessWidget {
             tooltip: 'Профиль',
             icon: const Icon(Icons.account_circle_rounded),
             onSelected: (v) async {
+              if (v == 'phone') {
+                await showDialog<void>(
+                  context: context,
+                  builder: (_) => BlocProvider.value(
+                    value: context.read<SessionCubit>(),
+                    child: _PhoneDialog(initial: session.parent?.phone),
+                  ),
+                );
+                return;
+              }
               if (v != 'logout') return;
               final ok = await showDialog<bool>(
                 context: context,
@@ -94,11 +147,27 @@ class _ChildrenView extends StatelessWidget {
               PopupMenuItem(
                 enabled: false,
                 child: Text(
-                  '${session.parent?.name ?? ''}\n${session.parent?.phone ?? ''}',
+                  '${session.parent?.name ?? ''}\n${session.parent?.login ?? ''}',
                   style: theme.textTheme.bodySmall,
                 ),
               ),
               const PopupMenuDivider(),
+              PopupMenuItem(
+                value: 'phone',
+                child: Row(
+                  children: [
+                    const Icon(Icons.phone_outlined, size: 20),
+                    const SizedBox(width: 12),
+                    Flexible(
+                      child: Text(
+                        session.parent?.phone == null
+                            ? 'Добавить мой телефон'
+                            : 'Мой телефон: ${formatPhone(session.parent!.phone!)}',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               const PopupMenuItem(
                 value: 'logout',
                 child: Text('Выйти', style: TextStyle(color: AppColors.danger)),
@@ -140,8 +209,15 @@ class _ChildrenView extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
               children: [
+                if (session.parent != null && session.parent!.phone == null)
+                  const _PhoneHint(),
                 for (final c in state.children) ...[
-                  _ChildCard(child: c, onTap: () => _open(context, c)),
+                  _ChildCard(
+                    child: c,
+                    onTap: () => _open(context, c),
+                    onRepair: () => _repair(context, c),
+                    onRemove: () => _remove(context, c),
+                  ),
                   const SizedBox(height: 12),
                 ],
               ],
@@ -163,10 +239,17 @@ class _ChildrenView extends StatelessWidget {
 }
 
 class _ChildCard extends StatelessWidget {
-  const _ChildCard({required this.child, required this.onTap});
+  const _ChildCard({
+    required this.child,
+    required this.onTap,
+    required this.onRepair,
+    required this.onRemove,
+  });
 
   final ChildSummary child;
   final VoidCallback onTap;
+  final VoidCallback onRepair;
+  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -238,16 +321,64 @@ class _ChildCard extends StatelessWidget {
               ],
             ),
           ),
+          if (c.phone != null)
+            IconButton(
+              tooltip: 'Позвонить: ${c.name}',
+              onPressed: () => callPhone(context, c.phone!),
+              icon: const Icon(Icons.call_rounded),
+              style: IconButton.styleFrom(
+                foregroundColor: AppColors.accent,
+                backgroundColor: AppColors.accentSoft,
+                minimumSize: const Size(44, 44),
+              ),
+            ),
+          if (c.phone != null) const SizedBox(width: 6),
           if (c.unreadAlerts > 0)
             Badge(
               label: Text('${c.unreadAlerts}'),
               backgroundColor: AppColors.danger,
-            )
-          else
-            const Icon(
-              Icons.chevron_right_rounded,
+            ),
+          PopupMenuButton<String>(
+            tooltip: 'Действия: ${c.name}',
+            icon: const Icon(
+              Icons.more_vert_rounded,
               color: AppColors.textTertiary,
             ),
+            onSelected: (v) => v == 'repair' ? onRepair() : onRemove(),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: 'repair',
+                child: Row(
+                  children: [
+                    const Icon(Icons.qr_code_2_rounded, size: 20),
+                    const SizedBox(width: 12),
+                    Text(
+                      c.paired
+                          ? 'Подключить телефон заново'
+                          : 'Код подключения',
+                    ),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'remove',
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.delete_outline_rounded,
+                      size: 20,
+                      color: AppColors.danger,
+                    ),
+                    SizedBox(width: 12),
+                    Text(
+                      'Удалить ребёнка',
+                      style: TextStyle(color: AppColors.danger),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -307,6 +438,7 @@ class _AddChildSheet extends StatefulWidget {
 
 class _AddChildSheetState extends State<_AddChildSheet> {
   final _name = TextEditingController();
+  final _phone = TextEditingController();
   DateTime? _birth;
   bool _saving = false;
   String? _error;
@@ -314,6 +446,7 @@ class _AddChildSheetState extends State<_AddChildSheet> {
   @override
   void dispose() {
     _name.dispose();
+    _phone.dispose();
     super.dispose();
   }
 
@@ -334,6 +467,10 @@ class _AddChildSheetState extends State<_AddChildSheet> {
       setState(() => _error = 'Введите имя ребёнка');
       return;
     }
+    if (_phone.text.trim().isNotEmpty && !looksLikePhone(_phone.text)) {
+      setState(() => _error = 'Номер в формате +7 7XX XXX XX XX');
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
@@ -343,6 +480,7 @@ class _AddChildSheetState extends State<_AddChildSheet> {
       final child = await context.read<ChildrenCubit>().add(
         name: _name.text.trim(),
         birthDate: _birth,
+        phone: _phone.text.trim(),
       );
       navigator.pop(child);
     } on ApiException catch (e) {
@@ -374,6 +512,15 @@ class _AddChildSheetState extends State<_AddChildSheet> {
             controller: _name,
             hint: 'Например, Айлин',
             textCapitalization: TextCapitalization.words,
+          ),
+          const SizedBox(height: 16),
+          LabeledField(
+            label: 'Телефон ребёнка (необязательно)',
+            controller: _phone,
+            hint: '+7 7XX XXX XX XX',
+            prefixIcon: Icons.phone_outlined,
+            keyboardType: TextInputType.phone,
+            inputFormatters: phoneInputFormatters,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _save(),
           ),
@@ -405,6 +552,157 @@ class _AddChildSheetState extends State<_AddChildSheet> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Напоминание добавить свой номер — без него ребёнок не сможет позвонить.
+class _PhoneHint extends StatelessWidget {
+  const _PhoneHint();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCard(
+        color: AppColors.primarySoft,
+        onTap: () => showDialog<void>(
+          context: context,
+          builder: (_) => BlocProvider.value(
+            value: context.read<SessionCubit>(),
+            child: const _PhoneDialog(),
+          ),
+        ),
+        child: Row(
+          children: [
+            const IconBadge(
+              icon: Icons.phone_in_talk_rounded,
+              color: AppColors.primaryDark,
+              background: Colors.white,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Добавьте свой номер',
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  Text(
+                    'Тогда ребёнок сможет позвонить вам одной кнопкой',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.primaryDark,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PhoneDialog extends StatefulWidget {
+  const _PhoneDialog({this.initial});
+
+  final String? initial;
+
+  @override
+  State<_PhoneDialog> createState() => _PhoneDialogState();
+}
+
+class _PhoneDialogState extends State<_PhoneDialog> {
+  late final _phone = TextEditingController(
+    text: widget.initial == null ? '+7 ' : formatPhone(widget.initial!),
+  );
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _phone.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save({bool remove = false}) async {
+    final value = remove ? '' : _phone.text.trim();
+    if (!remove && !looksLikePhone(value)) {
+      setState(() => _error = 'Номер в формате +7 7XX XXX XX XX');
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final session = context.read<SessionCubit>();
+    final navigator = Navigator.of(context);
+    try {
+      final user = await sl<AuthRepository>().updatePhone(value);
+      session.signedInAsParent(user);
+      navigator.pop();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Мой телефон'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('По этому номеру ребёнок позвонит вам из приложения.'),
+          const SizedBox(height: 16),
+          LabeledField(
+            label: 'Номер',
+            controller: _phone,
+            hint: '+7 7XX XXX XX XX',
+            prefixIcon: Icons.phone_outlined,
+            error: _error,
+            keyboardType: TextInputType.phone,
+            autofillHints: const [AutofillHints.telephoneNumber],
+            inputFormatters: phoneInputFormatters,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _save(),
+          ),
+        ],
+      ),
+      actions: [
+        if (widget.initial != null)
+          TextButton(
+            onPressed: _saving ? null : () => _save(remove: true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            child: const Text('Удалить'),
+          ),
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.pop(context),
+          child: const Text('Отмена'),
+        ),
+        FilledButton(
+          onPressed: _saving ? null : _save,
+          child: _saving
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Text('Сохранить'),
+        ),
+      ],
     );
   }
 }

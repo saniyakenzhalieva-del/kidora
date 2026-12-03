@@ -16,9 +16,17 @@ import '../data/tracker_repository.dart';
 
 /// Вкладки трекинга поверх конкретного репозитория (демо или API).
 class TrackingScope extends StatefulWidget {
-  const TrackingScope({super.key, required this.repository, this.leading});
+  const TrackingScope({
+    super.key,
+    required this.repository,
+    this.leading,
+    this.assistant,
+  });
 
   final TrackerRepository repository;
+
+  /// По умолчанию — локальный мок (демо).
+  final AiAssistant? assistant;
 
   /// Кнопка в шапке главной: «назад» к списку детей или «выйти из демо».
   final Widget? leading;
@@ -40,7 +48,10 @@ class _TrackingScopeState extends State<TrackingScope> {
       providers: [
         BlocProvider(create: (_) => TrackerCubit(widget.repository)),
         BlocProvider(
-          create: (_) => AssistantCubit(sl<AiAssistant>(), widget.repository),
+          create: (_) => AssistantCubit(
+            widget.assistant ?? sl<AiAssistant>(),
+            widget.repository,
+          ),
         ),
       ],
       child: ShellPage(leading: widget.leading),
@@ -143,6 +154,7 @@ class _ChildTrackingPageState extends State<ChildTrackingPage> {
     if (_ready) {
       return TrackingScope(
         repository: _repo,
+        assistant: ApiAiAssistant(sl<ApiClient>(), widget.childId),
         leading: IconButton(
           tooltip: 'К списку детей',
           onPressed: () => Navigator.of(context).pop(),

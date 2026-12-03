@@ -4,20 +4,29 @@ import '../../../core/network/api_client.dart';
 import '../../../core/storage/token_storage.dart';
 
 class ParentUser extends Equatable {
-  const ParentUser({required this.id, required this.phone, required this.name});
+  const ParentUser({
+    required this.id,
+    required this.login,
+    required this.name,
+    this.phone,
+  });
 
   factory ParentUser.fromJson(Map<String, dynamic> j) => ParentUser(
     id: j['id'] as String,
-    phone: j['phone'] as String,
+    login: j['login'] as String,
     name: j['name'] as String,
+    phone: j['phone'] as String?,
   );
 
   final String id;
-  final String phone;
+  final String login;
   final String name;
 
+  /// Номер, по которому ребёнок звонит из своего приложения.
+  final String? phone;
+
   @override
-  List<Object?> get props => [id, phone, name];
+  List<Object?> get props => [id, login, name, phone];
 }
 
 /// Профиль ребёнка, каким его видит привязанное устройство.
@@ -43,14 +52,20 @@ class AuthRepository {
   Future<SessionTokens?> currentTokens() => _storage.read();
 
   Future<ParentUser> register({
-    required String phone,
+    required String login,
     required String password,
-    required String name,
+    String name = '',
+    String phone = '',
   }) async {
     final res = await _api.post(
       '/v1/auth/register',
       auth: false,
-      body: {'phone': phone, 'password': password, 'name': name},
+      body: {
+        'login': login,
+        'password': password,
+        'name': name,
+        'phone': phone,
+      },
     );
     await _saveTokens(
       res['tokens'] as Map<String, dynamic>,
@@ -60,13 +75,13 @@ class AuthRepository {
   }
 
   Future<ParentUser> login({
-    required String phone,
+    required String login,
     required String password,
   }) async {
     final res = await _api.post(
       '/v1/auth/login',
       auth: false,
-      body: {'phone': phone, 'password': password},
+      body: {'login': login, 'password': password},
     );
     await _saveTokens(
       res['tokens'] as Map<String, dynamic>,
@@ -88,6 +103,10 @@ class AuthRepository {
     await _saveTokens(res['tokens'] as Map<String, dynamic>, SessionRole.child);
     return DeviceChild.fromJson(res['child'] as Map<String, dynamic>);
   }
+
+  /// Меняет номер родителя; пустая строка — удалить номер.
+  Future<ParentUser> updatePhone(String phone) async =>
+      ParentUser.fromJson(await _api.patch('/v1/me', body: {'phone': phone}));
 
   Future<ParentUser> me() async =>
       ParentUser.fromJson(await _api.get('/v1/me'));

@@ -41,7 +41,8 @@ class ApiClient {
             BaseOptions(
               baseUrl: baseUrl ?? resolveBaseUrl(),
               connectTimeout: const Duration(seconds: 10),
-              receiveTimeout: const Duration(seconds: 20),
+              // AI-помощник отвечает до ~25 с.
+              receiveTimeout: const Duration(seconds: 35),
               contentType: Headers.jsonContentType,
             ),
           ) {

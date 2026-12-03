@@ -19,6 +19,7 @@ class LabeledField extends StatelessWidget {
     this.inputFormatters,
     this.textCapitalization = TextCapitalization.none,
     this.suffix,
+    this.prefixIcon,
     this.style,
   });
 
@@ -34,6 +35,7 @@ class LabeledField extends StatelessWidget {
   final List<TextInputFormatter>? inputFormatters;
   final TextCapitalization textCapitalization;
   final Widget? suffix;
+  final IconData? prefixIcon;
   final TextStyle? style;
 
   @override
@@ -69,6 +71,9 @@ class LabeledField extends StatelessWidget {
             filled: true,
             fillColor: AppColors.surface,
             suffixIcon: suffix,
+            prefixIcon: prefixIcon == null
+                ? null
+                : Icon(prefixIcon, size: 20, color: AppColors.textTertiary),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 14,

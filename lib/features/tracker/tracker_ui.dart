@@ -41,6 +41,8 @@ extension AlertTypeUi on AlertType {
     AlertType.lowBattery => Icons.battery_alert_rounded,
     AlertType.removed => Icons.link_off_rounded,
     AlertType.paired => Icons.link_rounded,
+    AlertType.checkin => Icons.chat_bubble_outline_rounded,
+    AlertType.pickup => Icons.directions_car_rounded,
   };
 }
 

@@ -52,8 +52,16 @@ class ChildrenCubit extends Cubit<ChildrenState> {
   }
 
   /// Создаёт ребёнка; бросает ApiException, чтобы форма показала ошибку.
-  Future<ChildSummary> add({required String name, DateTime? birthDate}) async {
-    final child = await _repo.create(name: name, birthDate: birthDate);
+  Future<ChildSummary> add({
+    required String name,
+    DateTime? birthDate,
+    String phone = '',
+  }) async {
+    final child = await _repo.create(
+      name: name,
+      birthDate: birthDate,
+      phone: phone,
+    );
     emit(ChildrenState(children: [...state.children, child], loading: false));
     return child;
   }

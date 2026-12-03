@@ -68,7 +68,11 @@ class _PairingCodePageState extends State<PairingCodePage> {
   Future<void> _checkPaired() async {
     try {
       final c = await _repo.get(widget.child.id);
-      if (!c.paired || !mounted) return;
+      // Ждём именно новое подключение: у ранее подключённого ребёнка
+      // paired уже true, поэтому сравниваем время подключения.
+      if (!c.paired || c.pairedAt == widget.child.pairedAt || !mounted) {
+        return;
+      }
       _poll?.cancel();
       HapticFeedback.mediumImpact();
       await Navigator.of(context).pushReplacement(
@@ -104,6 +108,23 @@ class _PairingCodePageState extends State<PairingCodePage> {
             'Введите этот код в Kidora на телефоне ребёнка.',
             style: theme.textTheme.bodyMedium,
           ),
+          if (widget.child.paired) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.warningSoft,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                'Сейчас подключено: ${widget.child.deviceName ?? 'другое устройство'}. '
+                'После ввода кода оно отключится.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: AppColors.warning,
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 20),
           AppCard(
             padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
@@ -179,10 +200,10 @@ class _PairingCodePageState extends State<PairingCodePage> {
           ],
           const SizedBox(height: 24),
           const _Step(n: 1, text: 'Установите Kidora на телефон ребёнка'),
-          const _Step(n: 2, text: 'Выберите «Это телефон ребёнка»'),
+          const _Step(n: 2, text: 'На экране входа выберите «Ребёнок»'),
           const _Step(
             n: 3,
-            text: 'Введите код и разрешите доступ к геолокации',
+            text: 'Введите 6 цифр и разрешите доступ к геолокации',
           ),
           const SizedBox(height: 24),
           const Row(
